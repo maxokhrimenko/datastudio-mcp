@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.16 - 2026-12-04
+
+- `page_screenshot` captures pages hidden from viewers, including pages in hidden
+  sections. View never shows them (it opens the first visible page), so they are rendered
+  in the editor, as Manage pages opens them, without the editor's layout grid; nothing is
+  changed and the next tool returns the tab to View. Before, they were refused with
+  `PAGE_NOT_SHOWN`; now only IDs that are not pages of the report are.
+- New `pages_hidden_set`: hide pages or navigation sections from viewers, or show them
+  again, by ID (the Manage pages "Hide page" action). Preview first; verified,
+  journalled and reversible with `operation_restore`.
+
 ## 0.6.15 - 2026-11-25
 
 - `report_open` and every report tool notice when the MCP's Chrome profile has no Google

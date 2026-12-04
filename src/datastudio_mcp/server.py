@@ -2027,6 +2027,28 @@ def create_server(config: BrowserConfig, *, browser: Browser | None = None) -> F
             lambda b: b.pages.navigation(patches, expected_structure_fingerprint, dry_run=dry_run),
         )
 
+    @mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": True})
+    async def pages_hidden_set(
+        item_ids: list[str],
+        hidden: StrictBool,
+        expected_structure_fingerprint: str,
+        dry_run: bool = True,
+        report_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Hide pages or navigation sections from viewers, or show them again.
+
+        item_ids are page IDs or section IDs from report_inspect.navigation. A hidden
+        page stays in the report: editors open it (Manage pages), viewers never see it.
+        A page inside a hidden section stays hidden until the section is shown too.
+        Versioned request and complete read-back; operation_restore reverses it.
+        """
+        return await call(
+            report_id,
+            lambda b: b.pages.set_hidden(
+                item_ids, hidden, expected_structure_fingerprint, dry_run=dry_run
+            ),
+        )
+
     @mcp.tool(annotations={"readOnlyHint": True})
     async def report_refresh(
         page_id: str | None = None, report_id: str | None = None

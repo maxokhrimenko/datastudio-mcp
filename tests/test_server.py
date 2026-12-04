@@ -17,6 +17,7 @@ NEW_TOOLS = {
     "report_publish", "report_publishing_mode", "revisions_list", "revision_name_current",
     "revision_restore", "report_content_get", "report_patch",
     "dimension_value_colors_set", "report_rename", "page_screenshot", "native_catalog",
+    "pages_hidden_set",
 }
 
 
