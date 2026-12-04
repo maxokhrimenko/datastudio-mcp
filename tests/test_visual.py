@@ -25,9 +25,14 @@ class Tab:
 class Session:
     def __init__(self, token):
         self.token = token
+        self.shown = []
 
-    async def acquire(self, page_id=None):
-        return Tab(f"https://datastudio.google.com/reporting/r/page/{self.token}")
+    async def show(self, page_id, hidden):
+        self.shown.append((page_id, hidden))
+        # The editor route shows any page; the viewer may show another URL token.
+        token = page_id if hidden else self.token
+        return Tab(f"https://datastudio.google.com/reporting/r/page/{token}"
+                   + ("/edit" if hidden else ""))
 
 
 class Studio:
@@ -38,10 +43,21 @@ class Studio:
         return {"navigation": NAVIGATION}
 
 
-@pytest.mark.parametrize("page_id", ["p_hidden", "p_in_hidden", "p_unknown"])
-def test_screenshot_of_a_page_the_viewer_redirects_away_from_is_refused(page_id):
+@pytest.mark.parametrize("page_id", ["p_hidden", "p_in_hidden"])
+def test_a_page_hidden_from_viewers_is_captured_in_the_editor(page_id):
+    studio = Studio()
+    # The capture goes on to the canvas check (no canvas in this fake tab).
     with pytest.raises(StudioError) as caught:
-        asyncio.run(Visual(Studio()).page_screenshot(page_id))
+        asyncio.run(Visual(studio).page_screenshot(page_id))
+    assert caught.value.code == "EDITOR_NOT_READY"
+    assert studio.session.shown == [(page_id, True)]
+
+
+@pytest.mark.parametrize("token", ["p_visible", "p_unknown"])
+def test_an_unknown_page_or_one_the_viewer_moved_away_from_is_refused(token):
+    page_id = "p_unknown" if token == "p_unknown" else "89400174"
+    with pytest.raises(StudioError) as caught:
+        asyncio.run(Visual(Studio(token)).page_screenshot(page_id))
     assert caught.value.code == "PAGE_NOT_SHOWN"
 
 

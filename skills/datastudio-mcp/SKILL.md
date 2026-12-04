@@ -5,7 +5,7 @@ description: "How to install and drive the datastudio MCP (mcp__datastudio__* to
 
 # Datastudio MCP
 
-Skill version **0.6.15**, for datastudio-mcp **0.6.15**. `report_open` returns
+Skill version **0.6.16**, for datastudio-mcp **0.6.16**. `report_open` returns
 `mcp_version`; if it differs, this skill is stale: reinstall it (below) or read the
 repo's `skills/datastudio-mcp/SKILL.md` and `CHANGELOG.md`.
 
@@ -86,6 +86,10 @@ Report and pages
   source's theme so the copy looks 1:1 (report-wide). The source is only read.
   `replace={source_page: page_here}` puts the page on an existing page instead (keeps
   its ID, name and navigation place): how a redesign made in a sandbox goes back.
+- `pages_hidden_set(item_ids, hidden)`: hide pages or sections from viewers, or show
+  them (page or section IDs from `report_inspect`). Hidden pages stay fully editable:
+  every read/write tool and `page_screenshot` work on them (editors open them from
+  Manage pages); only viewers never see them.
 - `page_get`, `page_screenshot` (look at your result; always do this after visual work).
 
 Components (charts, text, images, shapes, controls)

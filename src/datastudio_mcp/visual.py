@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 from fastmcp.utilities.types import Image
 
 from .browser import REQUEST_SCRIPT, StudioError
-from .pages import page_items
+from .pages import hidden_from_viewers, page_items
 
 if TYPE_CHECKING:
     from .service import Studio
@@ -43,22 +43,6 @@ _SIZE = """pageId => {
 }"""
 
 
-def hidden_from_viewers(value: Any, page_id: str, hidden: bool = False) -> bool:
-    """The page, or a section that holds it, is hidden from viewers in the navigation."""
-    if isinstance(value, list):
-        return any(hidden_from_viewers(item, page_id, hidden) for item in value)
-    if not isinstance(value, dict):
-        return False
-    page = value.get("page")
-    if isinstance(page, dict) and page.get("pageId") == page_id:
-        return hidden or bool(page.get("hiddenFromViewer"))
-    section = value.get("section")
-    if isinstance(section, dict):
-        return hidden_from_viewers(section.get("navItems", []), page_id,
-                                   hidden or bool(section.get("hiddenFromViewer")))
-    return hidden_from_viewers(value.get("navItems", []), page_id, hidden)
-
-
 class Visual:
     def __init__(self, studio: Studio):
         self.studio = studio
@@ -66,19 +50,18 @@ class Visual:
     async def page_screenshot(self, page_id: str, quality: int = 70) -> Image:
         if not 20 <= quality <= 95:
             raise StudioError("INVALID_QUALITY", "quality must be 20-95")
-        page = await self.studio.session.acquire(page_id)
+        navigation = (await self.studio.inventory())["navigation"] or {}
+        ids = {p["pageId"] for p in page_items(navigation)}
+        if page_id not in ids:
+            raise StudioError("PAGE_NOT_SHOWN", f"{page_id} is not a page of this report")
+        # View never shows a page hidden from viewers; the editor renders it, unchanged.
+        page = await self.studio.session.show(page_id, hidden_from_viewers(navigation, page_id))
         shown = re.search(r"/page/([^/?#]+)", page.url)
-        if not shown or shown[1] != page_id:
-            # The viewer never shows a page hidden from viewers: it opens the first visible
-            # page instead, and the canvas would be that page's. A visible page of an older
-            # report may simply have another URL token than its ID (/page/SEHDG for 89400174).
-            navigation = (await self.studio.inventory())["navigation"] or {}
-            ids = {p["pageId"] for p in page_items(navigation)}
-            if page_id not in ids or hidden_from_viewers(navigation, page_id) or (
-                    shown and shown[1] in ids):
-                raise StudioError("PAGE_NOT_SHOWN", f"Viewers cannot open {page_id} (hidden "
-                                  "from viewers, or not a page of this report); the viewer "
-                                  "opened another page, so there is nothing to capture")
+        if shown and shown[1] != page_id and shown[1] in ids:
+            # A visible page of an older report may simply have another URL token than its
+            # ID (/page/SEHDG for 89400174); another page's ID means the viewer moved on.
+            raise StudioError("PAGE_NOT_SHOWN", f"The viewer opened another page instead of "
+                              f"{page_id}, so there is nothing to capture")
         size = await page.evaluate(_SIZE, page_id)
         if not size["canvas"]:
             raise StudioError("EDITOR_NOT_READY", "The report canvas is not rendered")
@@ -96,8 +79,12 @@ class Visual:
                     break
                 await asyncio.sleep(1)
             await asyncio.sleep(1.5)  # Charts animate in after their data arrives.
+            # The editor's dotted layout grid is the canvas background; viewers never see it.
+            grid = await page.add_style_tag(
+                content=".ng2-canvas-container.grid{background-image:none!important}")
             data = await page.locator(".ng2-canvas-container").first.screenshot(
                 type="jpeg", quality=quality, timeout=60_000)
+            await grid.evaluate("style => style.remove()")
         finally:
             try:
                 await cdp.send("Emulation.clearDeviceMetricsOverride")

@@ -152,6 +152,34 @@ def test_navigation_guard_and_restore_conflict(tmp_path):
     asyncio.run(scenario())
 
 
+def test_hide_and_show_pages_and_sections_keeps_everything_else(tmp_path):
+    async def scenario():
+        session = Session(tmp_path)
+        nav = session.raw["navigationInfo"]["navItems"]
+        nav.append({"section": {"sectionId": "stx_a", "navItems": [nav.pop(1)]}})
+        studio, before = Studio(session), structure(session.raw)
+        pages = Pages(studio)
+        with pytest.raises(StudioError) as caught:
+            await pages.set_hidden(["p_nope"], True, fingerprint(before), dry_run=False)
+        assert caught.value.code == "NOT_FOUND" and session.calls == []
+        plan = await pages.set_hidden(["p_second", "stx_a"], True, fingerprint(before))
+        assert plan["status"] == "planned" and session.calls == []
+        result = await pages.set_hidden(
+            ["p_second", "stx_a"], True, fingerprint(before), dry_run=False)
+        assert result["status"] == "verified"
+        section = session.raw["navigationInfo"]["navItems"][1]["section"]
+        assert section["hiddenFromViewer"] is True
+        assert section["navItems"][0]["page"] == {
+            "pageId": "p_second", "displayName": "Second", "hiddenFromViewer": True}
+        assert session.raw["navigationInfo"]["opaque"] == "keep"
+        shown = await pages.set_hidden(
+            ["p_second", "stx_a"], False, result["structure_fingerprint"], dry_run=False)
+        assert shown["status"] == "verified"
+        assert structure(session.raw) == before
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize("lost_response", [True, False])
 def test_partial_create_is_not_replayed_and_can_be_recovered(tmp_path, lost_response):
     async def scenario():

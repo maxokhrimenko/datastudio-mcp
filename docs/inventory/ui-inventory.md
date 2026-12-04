@@ -127,7 +127,7 @@ Runtime (viewer) use of controls: `control_filter_set`, `control_checkbox_set`,
 | Duplicate page | `page_duplicate` | ✅ (earlier verification) |
 | Delete page | `pages_delete` | ✅ |
 | Current page settings (background, canvas size, page data/filters/date range) | `settings_set` `{"kind":"page"}`, `page_filters` | ✅ |
-| Manage pages (rename, reorder, hide, icons, sections, headers, dividers) | `navigation_patch` | ✅ sections/headers/dividers/icons |
+| Manage pages (rename, reorder, hide, icons, sections, headers, dividers) | `navigation_patch`, `pages_hidden_set` (hide/show) | ✅ sections/headers/dividers/icons |
 | Navigation style (left, top, tabs, hidden) | `report_patch` `/attributeConfig/reportAttribute/viewModeNav` (1–4) | ✅ (panel input itself is not natively writable) |
 | Next/previous/first/last page | ⚪ |
 

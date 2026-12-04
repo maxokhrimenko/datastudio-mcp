@@ -682,6 +682,31 @@ class ReportSession:
             )
             navigated = True
 
+    async def show(self, page_id: str, hidden: bool) -> Page:
+        """The tab rendering page_id, for reads of what the canvas shows.
+
+        View never shows a page hidden from viewers: it opens the first visible page
+        instead. The editor does (as Manage pages does), so a hidden page is rendered in
+        the editor, where nothing is changed; the next acquire() returns to the View.
+        """
+        if not hidden:
+            return await self.acquire(page_id)
+        page = await self.acquire()
+        await page.goto(self._route(page, page_id, edit=True),
+                        wait_until="domcontentloaded", timeout=self.config.timeout_ms)
+        deadline = time.monotonic() + max(60.0, self.config.timeout_ms / 1000 * 3)
+        while time.monotonic() < deadline:
+            state = await self._state(page)
+            if state is not None:
+                if tab_mode(state["url"], self.config.report_id) != "edit":
+                    raise StudioError("PAGE_NOT_SHOWN", f"{page_id} is hidden from viewers and "
+                                      "only the editor shows it; this account cannot edit")
+                shown = re.search(r"/page/([^/?#]+)", urlparse(state["url"]).path)
+                if shown and shown[1] == page_id:
+                    return page
+            await asyncio.sleep(0.3)
+        raise StudioError("EDITOR_NOT_READY", f"The editor did not open {page_id}")
+
     async def page(self) -> Page:
         browser = await self.connect()
         pages = [p for context in browser.contexts for p in context.pages]

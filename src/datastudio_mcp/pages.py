@@ -50,6 +50,22 @@ def page_items(value: Any) -> list[dict[str, Any]]:
     return []
 
 
+def hidden_from_viewers(value: Any, page_id: str, hidden: bool = False) -> bool:
+    """The page, or a section that holds it, is hidden from viewers in the navigation."""
+    if isinstance(value, list):
+        return any(hidden_from_viewers(item, page_id, hidden) for item in value)
+    if not isinstance(value, dict):
+        return False
+    page = value.get("page")
+    if isinstance(page, dict) and page.get("pageId") == page_id:
+        return hidden or bool(page.get("hiddenFromViewer"))
+    section = value.get("section")
+    if isinstance(section, dict):
+        return hidden_from_viewers(section.get("navItems", []), page_id,
+                                   hidden or bool(section.get("hiddenFromViewer")))
+    return hidden_from_viewers(value.get("navItems", []), page_id, hidden)
+
+
 def validate_navigation(snapshot: dict[str, Any]) -> None:
     nav = snapshot["navigation"]
     if not isinstance(nav, dict) or not isinstance(nav.get("navItems"), list):
@@ -225,6 +241,38 @@ class Pages:
             config = await self._checked(expected)
             target = structure(config)
             target["navigation"] = apply_patches(target["navigation"], patches)
+            validate_navigation(target)
+            return await self._reconcile(config, target, dry_run=dry_run)
+
+    async def set_hidden(
+        self, item_ids: list[str], hidden: bool, expected: str, *, dry_run: bool = True
+    ) -> dict[str, Any]:
+        """Hide pages or sections from viewers (editors still open them), or show them."""
+        wanted = set(item_ids)
+        if not wanted:
+            raise StudioError("INVALID_ARGUMENT", "item_ids must name a page or section")
+        async with self.studio.mutation_lock():
+            config = await self._checked(expected)
+            target = structure(config)
+            found: set[str] = set()
+
+            def mark(items: list[Any]) -> None:
+                for item in items:
+                    for kind, key in (("page", "pageId"), ("section", "sectionId")):
+                        node = item.get(kind) if isinstance(item, dict) else None
+                        if isinstance(node, dict) and node.get(key) in wanted:
+                            found.add(node[key])
+                            if hidden:
+                                node["hiddenFromViewer"] = True
+                            else:
+                                node.pop("hiddenFromViewer", None)
+                        if kind == "section" and isinstance(node, dict):
+                            mark(node.get("navItems", []))
+
+            mark(target["navigation"]["navItems"])
+            if wanted - found:
+                raise StudioError("NOT_FOUND", "Not a page or section in the navigation: "
+                                  + ", ".join(sorted(wanted - found)))
             validate_navigation(target)
             return await self._reconcile(config, target, dry_run=dry_run)
 
