@@ -5,7 +5,6 @@ import pytest
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.visual import Visual
 
-
 NAVIGATION = {"navItems": [
     {"page": {"pageId": "p_visible"}},
     {"page": {"pageId": "p_hidden", "hiddenFromViewer": True}},

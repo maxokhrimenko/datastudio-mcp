@@ -148,18 +148,23 @@ _VALIDATE = """({reportId,pageId,version,beforeIds,beforeInherit,filters,groupId
         return {error:'EDITOR_DIRTY'};
     const equal=(a,b)=>{
         if(a===b)return true;
-        if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+        if(!a||!b||typeof a!=='object'||typeof b!=='object'||
+            Array.isArray(a)!==Array.isArray(b))return false;
         const keys=Object.keys(a);
-        return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+        return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[
+            k]));
     };
     const key=owner.getAllDataSourceKeys().filters;
-    if(key?.stateKey!=='filters'||![3,4].includes(key.dominant))return {error:'FILTER_CONTRACT_CHANGED'};
-    if((key.dominant===3)!==beforeInherit||!equal(owner.getDataSourceKeyValue('filters')||[],beforeIds))
+    if(key?.stateKey!=='filters'||![3,4].includes(key.dominant))return {error:
+        'FILTER_CONTRACT_CHANGED'};
+    if((key.dominant===3)!==beforeInherit||!equal(owner.getDataSourceKeyValue('filters')||[],
+        beforeIds))
         return {error:'EDITOR_STALE'};
     const validators=R.candidates('filterValidator');
     if(validators.length!==1)return {error:'FILTER_CONTRACT_CHANGED'};
     for(const item of filters){
-        if(!equal(report.getResourceById('filter',item.id),item.definition))return {error:'EDITOR_STALE'};
+        if(!equal(report.getResourceById('filter',item.id),item.definition))return {error:
+            'EDITOR_STALE'};
         const schema=i.get('schemaService').getSchema(item.sourceId);
         if(!schema||schema.isDummy())return {error:'SCHEMA_NOT_READY'};
         if(!validators[0](structuredClone(item.definition),schema))return {error:'INVALID_FILTER'};

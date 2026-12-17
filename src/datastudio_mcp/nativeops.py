@@ -24,10 +24,10 @@ from .browser import StudioError
 from .bundle import native_script
 from .document import (
     drop_new_nulls,
-    normalize_colors,
     find_page,
     fingerprint,
     json_equal,
+    normalize_colors,
     overlay_delta,
 )
 from .report_resources import ReportResources, report_content
@@ -228,8 +228,9 @@ class NativeOps:
                 outcome["reload_pending"] = getattr(exc, "code", type(exc).__name__)
             else:
                 if page_id is not None and outcome.get("fingerprint") and not dry_run:
-                    # Reloading may let the editor finish a page migration (a new page
-                    # drops datasourceConfigVersion): the next write starts from this.
+                    # Reloading may let the editor finish a page migration (pages created
+                    # before 0.6.18 drop datasourceConfigVersion): the next write starts
+                    # from this.
                     with contextlib.suppress(Exception):
                         outcome["fingerprint"] = fingerprint(
                             find_page(await self.studio.report(), page_id)["page"])

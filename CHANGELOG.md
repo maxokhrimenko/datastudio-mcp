@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.18 - 2026-12-18
+
+- New [health check](docs/health-check.md): a repeatable live check of every tool on a
+  sandbox report, to find what Google's editor changes broke before anyone reports it. Any
+  agent can follow it, and it restores every change it makes. `scripts/smoke.py` runs every
+  read-only tool against a report and exits 1 on failure. In Claude Code,
+  `/datastudio-mcp-self-health-check` runs the whole check and diagnoses failures.
+- Pages made by `pages_create` no longer carry a field the editor drops on load. Undoing a
+  `components_create` on such a page failed with `VERSION_CONFLICT`, and a
+  `components_create` right after `pages_create` could fail with `EDITOR_DIRTY`.
+- `control_checkbox_set` and `component_interaction_state` open the control's page first; a
+  checkbox on a page the tab did not show was reported unavailable.
+- `settings_set` explains how to switch a scorecard to Dimension (clear its metrics first);
+  Google rejects a scorecard with both.
+- The agent skill names `NATIVE_CONTRACT_FAILED` among editor-change errors, and no longer
+  points to a missing `docs/coverage.md`.
+
 ## 0.6.17 - 2026-12-18
 
 Google now ships the Datastudio editor as ES6+ Closure output (class methods, template

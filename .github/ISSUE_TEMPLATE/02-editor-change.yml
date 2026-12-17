@@ -25,10 +25,10 @@ body:
     id: contracts
     attributes:
       label: bundle_contracts result
-      description: The changed entries of `bundle_contracts` for the same report.
+      description: The full `bundle_contracts` result for the same report, even if every entry is `ok`.
       render: json
     validations:
-      required: true
+      required: false
   - type: input
     id: first-seen
     attributes:

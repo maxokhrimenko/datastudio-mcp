@@ -58,8 +58,10 @@ def test_batch_rename_preserves_full_report_and_undo_is_exact(tmp_path):
         session = Session(tmp_path)
         studio = Studio(session)
         original = copy.deepcopy(session.saved)
-        changes = [FilterRename(filter_id="f2", name="Second"), FilterRename(filter_id="f1", name="First")]
-        result = await Filters(studio).rename(changes, fingerprint(session.saved["report"]), dry_run=False)
+        changes = [FilterRename(filter_id="f2", name="Second"),
+                   FilterRename(filter_id="f1", name="First")]
+        result = await Filters(studio).rename(changes, fingerprint(session.saved["report"]),
+                                              dry_run=False)
         assert result["status"] == "verified"
         sent = session.writes[0]["reportRequest"]
         assert sent["componentConfig"] == original["report"]["componentConfig"]
@@ -76,8 +78,10 @@ def test_batch_rename_preserves_full_report_and_undo_is_exact(tmp_path):
     asyncio.run(scenario())
 
 
-@pytest.mark.parametrize("mode,status", [("timeout", "verified"), ("corrupt", "verification_failed")])
-def test_timeout_reads_back_without_retry_and_collateral_loss_is_not_success(tmp_path, mode, status):
+@pytest.mark.parametrize("mode,status",
+                         [("timeout", "verified"), ("corrupt", "verification_failed")])
+def test_timeout_reads_back_without_retry_and_collateral_loss_is_not_success(tmp_path, mode,
+                                                                             status):
     async def scenario():
         session = Session(tmp_path, mode)
         result = await Filters(Studio(session)).rename([FilterRename(filter_id="f1", name="New")],
@@ -121,9 +125,11 @@ def test_preview_and_bad_ids_never_write(tmp_path):
         session = Session(tmp_path)
         filters = Filters(Studio(session))
         token = fingerprint(session.saved["report"])
-        assert (await filters.rename([FilterRename(filter_id="f1", name="New")], token))["status"] == "planned"
+        assert ((await filters.rename([FilterRename(filter_id="f1", name="New")], token))["status"]
+                == "planned")
         for changes in [[], [FilterRename(filter_id="missing", name="New")],
-                        [FilterRename(filter_id="f1", name="A"), FilterRename(filter_id="f1", name="B")]]:
+                        [FilterRename(filter_id="f1", name="A"),
+                         FilterRename(filter_id="f1", name="B")]]:
             with pytest.raises(StudioError):
                 await filters.rename(changes, token, dry_run=False)
         assert not session.writes and not session.config.state_dir.exists()

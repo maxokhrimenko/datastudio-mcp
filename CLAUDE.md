@@ -53,8 +53,13 @@ single word in another language reaches the repository or its GitHub pages.
 
 `README.md`: setup and operation. `docs/inventory/`: the UI inventory (curated table +
 generated native catalog; refresh with `scripts/refresh-inventory.py`).
-`src/datastudio_mcp/`: implementation. `tests/`: offline behavior tests; no test launches
-a browser or mutates a report. `skills/datastudio-mcp/SKILL.md`: how agents use the MCP.
+`src/datastudio_mcp/`: implementation. `tests/`: offline behavior tests (`pytest`) and
+browser-contract tests of page scripts against fakes in the current bundle's shapes
+(`node --test tests/*.mjs`); no test launches a browser or mutates a report.
+`docs/health-check.md`: the live check of every tool on a sandbox report — `scripts/smoke.py`
+(read-only sweep) plus restored write round trips; `/datastudio-mcp-self-health-check` runs
+it in Claude Code. `skills/datastudio-mcp/SKILL.md`: how agents use the MCP.
+Checks: `uv run pytest -q`, `node --test tests/*.mjs`, `uv run ruff check src tests scripts`.
 
 Use `uv` and the lockfile. Runtime dependencies are exact pins: FastMCP owns MCP and
 Playwright owns CDP.

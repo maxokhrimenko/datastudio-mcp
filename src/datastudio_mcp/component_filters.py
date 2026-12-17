@@ -194,21 +194,25 @@ _VALIDATE = """({reportId,pageId,version,changes}) => {
     if(validators.length!==1)return {error:'FILTER_CONTRACT_CHANGED'};
     const equal=(a,b)=>{
         if(a===b)return true;
-        if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+        if(!a||!b||typeof a!=='object'||typeof b!=='object'||
+            Array.isArray(a)!==Array.isArray(b))return false;
         const keys=Object.keys(a);
-        return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+        return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[
+            k]));
     };
     const validated=[];
     for(const change of changes){
         const component=owner.getComponent(change.componentId);
         if(!component||component.isReady$?.value!==true)return {error:'EDITOR_NOT_READY'};
         const ancestors=new Set([report,owner]);
-        for(let node=component;node&&!ancestors.has(node);node=node.getParent?.())ancestors.add(node);
+        for(let node=component;node&&!ancestors.has(node);node=node.getParent?.())ancestors.add(
+            node);
         if([...ancestors].some(node=>Object.values(node.isChanged||{}).some(Boolean)))
             return {error:'EDITOR_DIRTY'};
         if(!component.getDisplayTypeObj().getNeedData())return {error:'FILTER_NOT_APPLICABLE'};
         const key=component.getAllDataSourceKeys().filters;
-        if(key?.stateKey!=='filters'||![3,4].includes(key.dominant))return {error:'FILTER_CONTRACT_CHANGED'};
+        if(key?.stateKey!=='filters'||![3,4].includes(key.dominant))return {error:
+            'FILTER_CONTRACT_CHANGED'};
         if(!equal(component.getDataSourceKeyValue('filters')||[],change.beforeIds)||
             (key.dominant===3)!==change.beforeInherit)return {error:'EDITOR_STALE'};
         if(component.getDatasourceOrViewId()!==change.datasourceId)return {error:'EDITOR_STALE'};
@@ -216,12 +220,16 @@ _VALIDATE = """({reportId,pageId,version,changes}) => {
         if(!schema||schema.isDummy())return {error:'SCHEMA_NOT_READY'};
         for(const item of change.filters){
             if(!equal(report.getResourceById('filter',item.id),item.definition))
-                return {error:'EDITOR_STALE',details:'Filter resource differs; report_refresh required'};
+                return {error:'EDITOR_STALE',details:
+                    'Filter resource differs; report_refresh required'};
             if(!validators[0](structuredClone(item.definition),schema))
-                return {error:'FILTER_INCOMPATIBLE',details:'Filter '+item.id+' is invalid for '+change.componentId};
+                return {error:'FILTER_INCOMPATIBLE',details:
+                    'Filter '+item.id+' is invalid for '+change.componentId};
         }
-        validated.push({component_id:change.componentId,filter_ids:change.filters.map(item=>item.id),
+        validated.push({component_id:change.componentId,filter_ids:change.filters.map(item=>
+            item.id),
                         datasource_id:change.datasourceId});
     }
-    return {components:validated,scope:'Native validation on each component schema; not query-result proof'};
+    return {components:validated,scope:
+        'Native validation on each component schema; not query-result proof'};
 }"""

@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from .browser import StudioError
 
-
 # Domain-separates fingerprint tokens from plain content hashes, so a token is never
 # mistaken for (or compared with) a SHA-256 of the same JSON computed elsewhere.
 _DOMAIN = "dsmcp-fp/2.bf5d439ef92ead2b"

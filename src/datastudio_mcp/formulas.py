@@ -245,7 +245,8 @@ class Formulas:
                 const trie=new (R.formulaTrie())(), tokensFn=R.formulaTokensKey();
                 for(const name of Object.keys(identifiers))trie.add(name.toLowerCase(),
                     {name,displayName:name,fieldConfig:{isMetric:false}});
-                const root=R.formulaParse(expression,trie), stack=[root], references=[], unparsed=[];
+                const root=R.formulaParse(expression,trie), stack=[root], references=[], unparsed=[
+                    ];
                 let count=0;
                 while(stack.length){
                     const node=stack.pop();if(!node)continue;
@@ -257,7 +258,8 @@ class Formulas:
                         const name=node.suggestion.name;
                         if(!Object.hasOwn(identifiers,name))
                             return {error:'FORMULA_UNKNOWN_REFERENCE'};
-                        references.push({field_id:name,kind:identifiers[name],position:node.getPosition()});
+                        references.push({field_id:name,kind:identifiers[name],position:node
+                            .getPosition()});
                     }else if(children.length===0){
                         // tokensFn is the leaf token method, calibrated by the resolver
                         // because its minified name changes with every bundle build.

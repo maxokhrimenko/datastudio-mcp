@@ -83,7 +83,8 @@ def test_missing_structure_and_unknown_tree_are_explicit_issues_not_validity_cla
     config = fixture({"futureQuery": {"opaque": 1}})
     item = blend_inventory(config, set(), include_definitions=True)["blends"][0]
     assert item["issues"][0]["kind"] == "unrecognized_tree_node"
-    assert item["definition"] == config["report"]["resource"]["dataViewResource"]["entry"][0]["value"]
+    assert (item["definition"]
+            == config["report"]["resource"]["dataViewResource"]["entry"][0]["value"])
     config["report"]["resource"]["dataViewResource"]["entry"][0]["value"] = {}
     item = blend_inventory(config, set())["blends"][0]
     assert {issue["kind"] for issue in item["issues"]} == {

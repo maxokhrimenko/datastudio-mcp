@@ -101,6 +101,10 @@ def test_batch_create_reorder_and_restore(tmp_path):
         assert session.calls == ["createPages", "updateReportNavigationInfo"]
         assert session.raw["navigationInfo"]["navItems"][0]["page"]["hiddenFromViewer"]
         assert len(session.raw["page"]) == 4
+        # The editor drops a page's datasourceConfigVersion on its next load, which
+        # left the journalled after-state unreachable for operation_restore.
+        assert session.raw["page"][-1]["page"]["attributeConfig"]["pageAttribute"] == {
+            "displayConfigVersion": 0, "name": "B"}
         restored = await studio.restore_operation(result["operation_id"], dry_run=False)
         assert restored["status"] == "verified"
         assert structure(session.raw) == before

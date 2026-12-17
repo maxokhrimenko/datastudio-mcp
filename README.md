@@ -116,7 +116,7 @@ profile — signing in to your everyday Chrome does not count.
 | Publishing and history | `report_publishing`, `report_publish`, `revisions_list`, `revision_restore`, `report_links`, `report_pdf`, `image_export` |
 | Recovery | `operation_get`, `operation_restore`, `bundle_contracts` |
 
-110 tools in total. The full editor coverage, item by item, is in
+The full editor coverage, item by item, is in
 [docs/inventory/ui-inventory.md](docs/inventory/ui-inventory.md).
 
 ### Datasources and connectors
@@ -186,8 +186,10 @@ Pass them with `claude mcp add -e NAME=value …` or `codex mcp add --env NAME=v
 ## Stability
 
 The MCP talks to the Datastudio web editor, which has no public compatibility guarantee.
-When Google changes the editor, affected tools fail loudly with `*_CONTRACT_CHANGED`
-instead of writing something wrong; `bundle_contracts` shows exactly what moved.
+When Google changes the editor, affected tools fail loudly with `NATIVE_CONTRACT_FAILED`
+or `*_CONTRACT_CHANGED` instead of writing something wrong; `bundle_contracts` shows exactly
+what moved. I check every tool on a sandbox report regularly
+([health check](docs/health-check.md)).
 
 ## Development
 
@@ -195,6 +197,8 @@ instead of writing something wrong; `bundle_contracts` shows exactly what moved.
 uv sync --frozen
 uv run pytest -q          # offline tests; nothing launches a browser or touches a report
 ```
+
+All checks, and the live health check: [CLAUDE.md](CLAUDE.md).
 
 Engineering rules for contributors and coding agents: [CLAUDE.md](CLAUDE.md).
 Release notes: [CHANGELOG.md](CHANGELOG.md).

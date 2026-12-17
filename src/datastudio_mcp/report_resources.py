@@ -49,12 +49,14 @@ class ReportResources:
             except (KeyError, TypeError, ValueError) as exc:
                 raise StudioError("INVALID_REPORT", "Report filter binding is malformed") from exc
             if not json_equal(expected, target):
-                raise StudioError("UNEXPECTED_SIDE_EFFECT", "Report filter edit changed other content")
+                raise StudioError("UNEXPECTED_SIDE_EFFECT",
+                                  "Report filter edit changed other content")
         elif not json_equal(
             {k: v for k, v in report_content(before).items() if k != "resource"},
             {k: v for k, v in target.items() if k != "resource"},
         ):
-            raise StudioError("UNEXPECTED_SIDE_EFFECT", "Resource edit changed other report content")
+            raise StudioError("UNEXPECTED_SIDE_EFFECT",
+                              "Resource edit changed other report content")
         if json_equal(report_content(before), target):
             return {"status": "unchanged"}
         operation_id = str(uuid.uuid4())
@@ -112,12 +114,14 @@ class ReportResources:
         ):
             raise StudioError(
                 "UNRESOLVED_SIDE_EFFECT",
-                "Pages/navigation/conditions changed during resource write; inspect their recovery separately",
+                "Pages/navigation/conditions changed during resource write; "
+                "inspect their recovery separately",
             )
         if json_equal(report_content(current), target):
             return {"status": "unchanged", "restored_operation_id": record["operation_id"]}
         if "after" not in record:
-            raise StudioError("UNRESOLVED_OPERATION", "Missing resource read-back; inspect before undo")
+            raise StudioError("UNRESOLVED_OPERATION",
+                              "Missing resource read-back; inspect before undo")
         if (not json_equal(report_content(current), report_content(record["after"]))
                 or not json_equal(protected_content(current), protected_content(record["after"]))):
             raise StudioError("VERSION_CONFLICT", "Report or consumers changed after resource edit")

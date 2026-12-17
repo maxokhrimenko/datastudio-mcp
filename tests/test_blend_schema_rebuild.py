@@ -1,12 +1,12 @@
 import asyncio
 
 import pytest
+from test_blend_filters import fixture
+from test_blend_joins import definition
 
 from datastudio_mcp.blends import Blends
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.service import Studio
-from test_blend_joins import definition
-from test_blend_filters import fixture
 
 
 @pytest.mark.parametrize("change_source", [False, True])
@@ -18,7 +18,8 @@ def test_rebuild_checks_source_freshness_and_never_writes(tmp_path, change_sourc
             assert args["rebuildOutputSchema"] is True
             if change_source:
                 session.source["revision"] += 1
-            return {"structurally_valid": True, "rebuilt_output_fields": [], "output_schema_rebuilt": True}
+            return {"structurally_valid": True, "rebuilt_output_fields": [],
+                    "output_schema_rebuilt": True}
         session.evaluate = evaluate
         if change_source:
             with pytest.raises(StudioError, match="Source changed"):
@@ -34,7 +35,8 @@ def test_missing_input_source_refuses_rebuild_before_native_evaluation(tmp_path)
     async def run():
         session = fixture(tmp_path)
         raw = definition()
-        raw["blockDatasource"]["blocks"][0]["treeQueryBlockConfig"]["join"]["right"]["query"]["datasourceId"] = ""
+        raw["blockDatasource"]["blocks"][0]["treeQueryBlockConfig"]["join"]["right"]["query"][
+            "datasourceId"] = ""
         session.saved["report"]["resource"]["dataViewResource"]["entry"][0]["value"] = raw
         async def evaluate(script, args):
             raise AssertionError("Native evaluation must not run")

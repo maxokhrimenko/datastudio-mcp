@@ -195,7 +195,8 @@ class Switching:
                 fn = await client.send(
                     "Runtime.evaluate",
                     {
-                        "expression": "window.angular.element(document.body).injector().get('vizSwitchService').switchTo",
+                        "expression": "window.angular.element(document.body).injector()"
+                                      ".get('vizSwitchService').switchTo",
                         "objectGroup": object_group,
                     },
                 )
@@ -308,7 +309,8 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
     const owner=report.getPage(pageId);
     if(!owner?.isReady$?.value||String(owner.getVersion())!==version)return {error:'EDITOR_STALE'};
     if(owner.isResponsiveLayout())return {error:'RESPONSIVE_LAYOUT_REQUIRES_SEPARATE_OPERATION'};
-    if([report,owner,...owner.getComponents()].some(m=>Object.values(m.isChanged||{}).some(Boolean)))
+    if([report,owner,...owner.getComponents()]
+        .some(m=>Object.values(m.isChanged||{}).some(Boolean)))
         return {error:'EDITOR_DIRTY'};
     const registry=i.get('legoMainRegistry');
     const serializers=R.candidates('pageConfigBuilder');
@@ -317,7 +319,8 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
     const cacheKeys=Object.keys(service).filter(k=>service[k]===cache);
     if(cacheKeys.length!==1)return {error:'CODEC_CONTRACT_CHANGED'};
     const clone=x=>JSON.parse(JSON.stringify(x));
-    const snapshot=()=>JSON.stringify({report:report.getConfig(),page:owner.getConfig(),queues:service.queues,cache});
+    const snapshot=()=>JSON.stringify({report:report.getConfig(),page:owner.getConfig(),queues:
+        service.queues,cache});
     const baseline=snapshot(),deadline=Date.now()+timeout,edits=[];
     const wire=c=>clone(serializers[0]({...owner.getConfig(),component:[c.getConfig()],group:[]},
         {displayName:'draft'},undefined,registry).page.componentConfig[0]);
@@ -325,29 +328,37 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
         const original=owner.getComponents().find(c=>c.getId()===spec.component_id);
         if(!original)return {error:'NOT_FOUND'};
         const targetType=registry.getDisplayTypeObj(spec.type,spec.preset);
-        if(!targetType||!targetType.getPresetConfigNames().includes(spec.preset))return {error:'UNKNOWN_TYPE_OR_PRESET'};
-        if(registry.getDisplayTypeGroup(spec.type)==='composite')return {error:'COMPOSITE_OPERATION_REQUIRED'};
+        if(!targetType||!targetType.getPresetConfigNames().includes(spec.preset))return {error:
+            'UNKNOWN_TYPE_OR_PRESET'};
+        if(registry.getDisplayTypeGroup(spec.type)==='composite')return {error:
+            'COMPOSITE_OPERATION_REQUIRED'};
         const before=wire(original);
         if(before.type===spec.type&&before.preset===spec.preset&&!spec.properties?.length){
             edits.push({before,after:before});continue;
         }
         const isolated=Object.assign(Object.create(Object.getPrototypeOf(service)),service);
         isolated.queues={};
-        isolated[cacheKeys[0]]=Object.assign(Object.create(Object.getPrototypeOf(cache)),clone(cache));
+        isolated[cacheKeys[0]]=Object.assign(Object.create(Object.getPrototypeOf(cache)),
+            clone(cache));
         let sourceDraft,targetDraft,timer,failure;
         const ready=async c=>{try{await Promise.race([c.getReadyAsync(),new Promise((_,reject)=>{
             timer=setTimeout(()=>reject(Error('DRAFT_TIMEOUT')),Math.max(1,deadline-Date.now()));
         })]);}finally{clearTimeout(timer);}};
         try{
-            const cfg=clone(original.getConfig());cfg.id='cd-'+crypto.randomUUID().replaceAll('-','');
-            sourceDraft=owner.createChildComponent(cfg);await ready(sourceDraft);sourceDraft.syncState();
+            const cfg=clone(original.getConfig());cfg.id='cd-'+crypto.randomUUID().replaceAll('-',
+                '');
+            sourceDraft=owner.createChildComponent(cfg);await ready(sourceDraft);sourceDraft
+                .syncState();
             const target=this(isolated,sourceDraft,spec.type,spec.preset);
             target.id='cd-'+crypto.randomUUID().replaceAll('-','');
-            targetDraft=owner.createChildComponent(target);await ready(targetDraft);targetDraft.syncState();
+            targetDraft=owner.createChildComponent(target);await ready(targetDraft);targetDraft
+                .syncState();
             for(const {key:requestedKey,value} of spec.properties||[]){
-                const role=requestedKey==='metrics'?'metrics':requestedKey==='actionConceptList'?'dimensions':null;
+                const role=requestedKey==='metrics'?'metrics':requestedKey==='actionConceptList'?
+                    'dimensions':null;
                 const key=spec.type==='dimension-filter'?
-                    ({actionConceptList:'controlField',metrics:'filterMetric'}[requestedKey]||requestedKey):requestedKey;
+                    ({actionConceptList:'controlField',metrics:'filterMetric'}[requestedKey]
+                        ||requestedKey):requestedKey;
                 const inputs=targetDraft.getDisplayTypeObj().getPropertyInputConfig(targetDraft);
                 const input=Object.hasOwn(inputs,key)?inputs[key]:null,b=input?.bindingMethods;
                 const reject=code=>{throw Object.assign(Error(code),{conversionCode:code});};
@@ -359,7 +370,8 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
                 if(value.length===0&&Array.isArray(existing)&&existing.length===0)continue;
                 const hooks=b.onConfigChange||{};
                 if(b.customBinding||b.bindingObservable||b.skipSaveWrapper||
-                    hooks.affectOtherProperty||hooks.affectOtherLayout||hooks.finally||input.onValueChange)
+                    hooks.affectOtherProperty||hooks.affectOtherLayout||hooks.finally
+                        ||input.onValueChange)
                     reject('PROPERTY_REQUIRES_UI_DEPENDENCIES');
                 if(input.disabled===true)reject('PROPERTY_DISABLED');
                 let shape;const ruleShape=()=>shape||(shape=R.ruleShape());
@@ -373,8 +385,10 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
                             inputs[k]?.bindingMethods?.readFromConfig?.(targetDraft));
                         if(rule[ruleShape().context])args.unshift({wrapper:targetDraft,
                             getDisplayType:()=>targetDraft.getDisplayType(),
-                            getSchema:()=>targetDraft.getSchema(),getState:()=>targetDraft.getState(),
-                            getNeedData:()=>targetDraft.needData(),getConcepts:k=>targetDraft.getConcepts(k),
+                            getSchema:()=>targetDraft.getSchema(),
+                            getState:()=>targetDraft.getState(),
+                            getNeedData:()=>targetDraft.needData(),
+                            getConcepts:k=>targetDraft.getConcepts(k),
                             getDatasourceOrViewId:()=>targetDraft.getDatasourceOrViewId()});
                         const result=rule.callback.apply(rule,args);
                         if(result===undefined||result===null)return false;
@@ -391,11 +405,13 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
                     const transform=def.queryTimeTransformation.dataTransformation;
                     if(transform.sourceType===1&&typeof transform.textFormula==='string')continue;
                     const field=transform.sourceFieldName;
-                    if(!R.schemaField(targetDraft.getSchema(),field).isValid())reject('UNKNOWN_FIELD');
+                    if(!R.schemaField(targetDraft.getSchema(),field).isValid())reject(
+                        'UNKNOWN_FIELD');
                 }
                 const event={...input,key,value,oldValue:clone(b.readFromConfig(targetDraft))};
                 const pending=b.writeToConfig(targetDraft,event);
-                if(pending&&typeof pending.then==='function')await ready({getReadyAsync:()=>pending});
+                if(pending&&typeof pending.then==='function')await ready({getReadyAsync:()=>
+                    pending});
                 targetDraft.syncState();
                 const hook=hooks.affectOtherConfig?.(targetDraft,event);
                 if(hook&&typeof hook.then==='function')await ready({getReadyAsync:()=>hook});
@@ -403,13 +419,15 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
                 // Native concept objects can reorder keys; compare structural JSON.
                 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?
                     Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
-                if(JSON.stringify(canonical(b.readFromConfig(targetDraft)))!==JSON.stringify(canonical(value)))
+                if(JSON.stringify(canonical(b.readFromConfig(targetDraft)))!==JSON.stringify(
+                    canonical(value)))
                     reject('PROPERTY_VALUE_NOT_APPLIED');
             }
             // Chart conversion can drop onSelect; controls require their own native
             // action, generated after the final field/parameter bindings are set.
             if(spec.type==='dimension-filter'){
-                const behavior=targetDraft.getDisplayTypeObj().getCustomBehavior(targetDraft.getConfig(),'onSelect');
+                const behavior=targetDraft.getDisplayTypeObj().getCustomBehavior(
+                    targetDraft.getConfig(),'onSelect');
                 if(!Array.isArray(behavior)||!behavior.length||behavior.some(b=>b.isControl!==true))
                     throw Error('Missing native control behavior');
                 targetDraft.setBehavior('onSelect',clone(behavior));targetDraft.syncState();
@@ -422,7 +440,8 @@ _CONVERT = """async function({reportId,pageId,version,changes,timeout}) {
                 edits.push({before,after});
             }
         }catch(error){
-            failure=error?.conversionCode||(error?.message==='DRAFT_TIMEOUT'?'DRAFT_TIMEOUT':'NATIVE_CONTRACT_FAILED');
+            failure=error?.conversionCode||(error?.message==='DRAFT_TIMEOUT'?'DRAFT_TIMEOUT':
+                'NATIVE_CONTRACT_FAILED');
         }finally{
             for(const draft of [targetDraft,sourceDraft]){
                 try{draft?.dispose();}catch{failure||='NATIVE_CONTRACT_FAILED';}

@@ -2,13 +2,13 @@ import asyncio
 import copy
 
 import pytest
+from test_report_filters import BindingSession
 
 from datastudio_mcp.blend_filters import BlendFilters, BlendInputFilters
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.report_resources import report_content
 from datastudio_mcp.service import Studio
-from test_report_filters import BindingSession
 
 PATH = "/blockDatasource/blocks/0/treeQueryBlockConfig/join/right/query"
 
@@ -41,15 +41,18 @@ def test_only_input_filter_ids_change_and_undo_preserves_all_content(tmp_path, i
         result = await service.patch([spec(ids)], token, dry_run=False)
         assert result["status"] == "verified" and len(session.writes) == 1
         expected = report_content(before)
-        query = expected["resource"]["dataViewResource"]["entry"][0]["value"]["blockDatasource"]["blocks"][0]["treeQueryBlockConfig"]["join"]["right"]["query"]
+        query = expected["resource"]["dataViewResource"]["entry"][0]["value"]["blockDatasource"][
+            "blocks"][0]["treeQueryBlockConfig"]["join"]["right"]["query"]
         query["filterConfig"]["filterIds"] = ids
         assert report_content(session.saved) == expected
-        assert (await studio.restore_operation(result["operation_id"], dry_run=False))["status"] == "verified"
+        assert ((await studio.restore_operation(result["operation_id"], dry_run=False))["status"]
+                == "verified")
         assert report_content(session.saved) == report_content(before)
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("mode,code", [("invalid", "INVALID_FILTER"), ("source-change", "VERSION_CONFLICT")])
+@pytest.mark.parametrize("mode,code",
+                         [("invalid", "INVALID_FILTER"), ("source-change", "VERSION_CONFLICT")])
 def test_native_or_source_failure_prevents_journal_and_dispatch(tmp_path, mode, code):
     async def run():
         session = fixture(tmp_path, mode)
@@ -73,7 +76,8 @@ def test_bad_or_late_invalid_batch_never_writes(tmp_path, changes, code):
         session = fixture(tmp_path)
         before = copy.deepcopy(session.saved)
         with pytest.raises(StudioError) as caught:
-            await BlendFilters(Studio(session)).patch(changes, fingerprint(before["report"]), dry_run=False)
+            await BlendFilters(Studio(session)).patch(changes, fingerprint(before["report"]),
+                                                      dry_run=False)
         assert caught.value.code == code and not session.writes and session.saved == before
         assert not session.config.state_dir.exists()
     asyncio.run(run())
@@ -82,7 +86,8 @@ def test_bad_or_late_invalid_batch_never_writes(tmp_path, changes, code):
 def test_clear_absent_binding_is_noop_even_for_missing_historical_source(tmp_path):
     async def run():
         session = fixture(tmp_path)
-        result = await BlendFilters(Studio(session)).patch([spec([], PATH.replace("right", "left"))],
+        result = await BlendFilters(Studio(session)).patch(
+            [spec([], PATH.replace("right", "left"))],
             fingerprint(session.saved["report"]), dry_run=False)
         assert result["status"] == "unchanged" and not session.writes
     asyncio.run(run())

@@ -3,12 +3,12 @@ import copy
 
 import pytest
 from test_service import Session
+from test_switching import SwitchAdapter, SwitchSession
 
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.service import Studio
 from datastudio_mcp.settings import ComponentSettings, PropertyChange, Settings
-from test_switching import SwitchAdapter, SwitchSession
 
 
 @pytest.mark.parametrize(

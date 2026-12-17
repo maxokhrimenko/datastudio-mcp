@@ -1,7 +1,8 @@
 # Datastudio UI inventory → MCP coverage
 
 Walk of the editor on 2026-11-14 (bundle `datastudio.datastudio.en.dkJhSqeSsyI.2018`), a sandbox
-report. Statuses: see [README](README.md). Every property-panel setting of every
+report. Statuses: see [README](README.md). Since then the editor moved to a new bundle
+(0.6.17); the latest [health check](../health-check.md) run is the current evidence for ✅ rows. Every property-panel setting of every
 component type, the report and the page is listed in [native-catalog.json](native-catalog.json)
 (89 types/presets, ~7,600 settings) and is read/written by `settings_describe` / `settings_set`.
 

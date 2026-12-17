@@ -252,8 +252,8 @@ def test_a_batch_reports_every_step_with_its_component(tmp_path):
 
 
 def test_the_returned_fingerprint_is_the_page_after_the_editor_reload(tmp_path):
-    # Reloading after a write lets the editor finish a page migration (a new page drops
-    # datasourceConfigVersion); the next write must start from that page.
+    # Reloading after a write lets the editor finish a page migration (pages created before
+    # 0.6.18 drop datasourceConfigVersion); the next write must start from that page.
     session = OpsSession(tmp_path)
     session.results = [added(session)]
     reloads = session.acquires
