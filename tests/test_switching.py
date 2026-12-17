@@ -3,6 +3,7 @@ import copy
 from types import SimpleNamespace
 
 import pytest
+from test_service import REPORT, Session
 
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.document import fingerprint
@@ -15,7 +16,6 @@ from datastudio_mcp.switching import (
     requires_loss_approval,
     switch_changes,
 )
-from test_service import REPORT, Session
 
 
 def test_conversion_target_fields_preserve_omission_and_explicit_empty_roles():

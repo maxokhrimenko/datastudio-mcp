@@ -152,7 +152,8 @@ _EDIT = """async ({reportId,pageId,version,changes,timeout,fieldMode}) => {
     if(owner?.isReady$?.value!==true)return {error:'EDITOR_NOT_READY'};
     if(String(owner.getVersion())!==version)return {error:'EDITOR_STALE'};
     if(owner.isResponsiveLayout())return {error:'RESPONSIVE_LAYOUT_REQUIRES_SEPARATE_OPERATION'};
-    if([report,owner,...owner.getComponents()].some(m=>Object.values(m.isChanged||{}).some(Boolean)))
+    if([report,owner,...owner.getComponents()]
+        .some(m=>Object.values(m.isChanged||{}).some(Boolean)))
         return {error:'EDITOR_DIRTY'};
     const registry=i.get('legoMainRegistry');
     const serializers=R.candidates('pageConfigBuilder');
@@ -187,9 +188,11 @@ _EDIT = """async ({reportId,pageId,version,changes,timeout,fieldMode}) => {
                 {displayName:'draft'},undefined,registry).page.componentConfig[0]);
             const before=serialize();
             for(const {key:requestedKey,value} of change.properties){
-                const role=requestedKey==='metrics'?'metrics':requestedKey==='actionConceptList'?'dimensions':null;
+                const role=requestedKey==='metrics'?'metrics':requestedKey==='actionConceptList'?
+                    'dimensions':null;
                 const key=fieldMode&&c.getDisplayType()==='dimension-filter'?
-                    ({actionConceptList:'controlField',metrics:'filterMetric'}[requestedKey]||requestedKey):requestedKey;
+                    ({actionConceptList:'controlField',metrics:'filterMetric'}[requestedKey]
+                        ||requestedKey):requestedKey;
                 const inputs=c.getDisplayTypeObj().getPropertyInputConfig(c);
                 const input=Object.hasOwn(inputs,key)?inputs[key]:null,b=input?.bindingMethods;
                 if(!b?.writeToConfig||!b?.readFromConfig)
@@ -230,7 +233,8 @@ _EDIT = """async ({reportId,pageId,version,changes,timeout,fieldMode}) => {
                         const dependencies=ruleShape().arguments.flatMap(field=>rule[field]||[]);
                         const args=dependencies.map(k=>
                             inputs[k]?.bindingMethods?.readFromConfig?.(c));
-                        if(rule[ruleShape().context])args.unshift({wrapper:c,getDisplayType:()=>c.getDisplayType(),
+                        if(rule[ruleShape().context])args.unshift({wrapper:c,
+                            getDisplayType:()=>c.getDisplayType(),
                             getSchema:()=>c.getSchema(),getState:()=>c.getState(),
                             getNeedData:()=>c.needData(),getConcepts:k=>c.getConcepts(k),
                             getDatasourceOrViewId:()=>c.getDatasourceOrViewId()});

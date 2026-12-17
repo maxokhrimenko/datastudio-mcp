@@ -15,7 +15,8 @@ from .report_resources import ReportResources, report_content
 if TYPE_CHECKING:
     from .service import Studio
 
-JoinType = Literal["INNER_JOIN", "FULL_OUTER_JOIN", "LEFT_OUTER_JOIN", "RIGHT_OUTER_JOIN", "CROSS_JOIN", "UNION"]
+JoinType = Literal["INNER_JOIN", "FULL_OUTER_JOIN", "LEFT_OUTER_JOIN", "RIGHT_OUTER_JOIN",
+                   "CROSS_JOIN", "UNION"]
 RUNTIME_CODES = {"INNER_JOIN": 1, "FULL_OUTER_JOIN": 2, "LEFT_OUTER_JOIN": 3,
                  "RIGHT_OUTER_JOIN": 4, "CROSS_JOIN": 101, "UNION": 5}
 
@@ -93,7 +94,8 @@ class BlendJoins:
     def __init__(self, studio: Studio):
         self.studio = studio
 
-    async def patch(self, changes: list[BlendJoinChange], expected: str, *, dry_run: bool = True) -> dict:
+    async def patch(self, changes: list[BlendJoinChange], expected: str, *,
+                    dry_run: bool = True) -> dict:
         keys = [(c.blend_id, c.join_path) for c in changes]
         if not 1 <= len(keys) <= 100 or len(set(keys)) != len(keys):
             raise StudioError("INVALID_BATCH", "Provide 1-100 distinct blend joins")
@@ -116,7 +118,8 @@ class BlendJoins:
                 if not option or option["code"] != RUNTIME_CODES[change.join_type]:
                     raise StudioError("BLEND_CONTRACT_CHANGED", "Runtime merge enum changed")
                 if not option["available"]:
-                    raise StudioError("BLEND_TYPE_UNAVAILABLE", "Merge type disabled in current native UI")
+                    raise StudioError("BLEND_TYPE_UNAVAILABLE",
+                                      "Merge type disabled in current native UI")
                 candidates[change.blend_id] = patch_join(
                     candidates.get(change.blend_id, item["definition"]), change)
             for blend_id in candidates:
@@ -127,25 +130,31 @@ class BlendJoins:
                     if source_id not in sources:
                         source = await self.studio.datasource(source_id)
                         if not json_equal(source["draft"], source["published"]):
-                            raise StudioError("UNPUBLISHED_DATASOURCE", "Matching draft/published required")
+                            raise StudioError("UNPUBLISHED_DATASOURCE",
+                                              "Matching draft/published required")
                         sources[source_id] = fingerprint(source)
             validations = []
             for blend_id, candidate in candidates.items():
                 validation = await service.validate_candidate(before, blend_id, candidate)
                 if not validation["structurally_valid"]:
-                    raise StudioError("INVALID_BLEND", "Native structural validation rejected join candidate")
+                    raise StudioError("INVALID_BLEND",
+                                      "Native structural validation rejected join candidate")
                 validations.append(validation)
             for source_id, token in sources.items():
                 if fingerprint(await self.studio.datasource(source_id)) != token:
-                    raise StudioError("VERSION_CONFLICT", "Blend datasource changed during preparation")
+                    raise StudioError("VERSION_CONFLICT",
+                                      "Blend datasource changed during preparation")
             target = report_content(before)
             for entry in target["resource"]["dataViewResource"]["entry"]:
                 if entry["key"] in candidates:
                     entry["value"] = candidates[entry["key"]]
             plan = {"changes": [c.model_dump() for c in changes], "validation": validations,
-                    "atomic_scope": "report_resources", "source_guard": "Preflight, not cross-entity CAS",
-                    "scope": "Explicit saved join type/key changes; no native normalization copied. "
-                             "Structural validation is not numerical query proof or source type compatibility."}
+                    "atomic_scope": "report_resources",
+                    "source_guard": "Preflight, not cross-entity CAS",
+                    "scope": "Explicit saved join type/key changes; "
+                             "no native normalization copied. "
+                             "Structural validation is not numerical query proof or "
+                             "source type compatibility."}
             if dry_run:
                 return {"status": "planned", **plan}
             return {**await ReportResources(self.studio).write(before, target), **plan}

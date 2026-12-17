@@ -88,8 +88,10 @@ def test_grant_is_journalled_and_read_back(tmp_path):
     assert sent == [({"new@example.com": "editor"}, False)]
     record = service.studio.journal["op"]
     assert record["state"] == "verified"
-    assert {"email": "old@example.com", "name": "old@example.com", "role": "viewer"} in record["before"]
-    assert session.members == {OWNER: "owner", "old@example.com": "viewer", "new@example.com": "editor"}
+    assert {"email": "old@example.com", "name": "old@example.com", "role": "viewer"} in record[
+        "before"]
+    assert (session.members
+            == {OWNER: "owner", "old@example.com": "viewer", "new@example.com": "editor"})
 
 
 def test_a_change_the_server_did_not_keep_fails_verification(tmp_path):

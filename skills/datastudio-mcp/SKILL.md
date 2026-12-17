@@ -5,7 +5,7 @@ description: "How to install and drive the datastudio MCP (mcp__datastudio__* to
 
 # Datastudio MCP
 
-Skill version **0.6.17**, for datastudio-mcp **0.6.17**. `report_open` returns
+Skill version **0.6.18**, for datastudio-mcp **0.6.18**. `report_open` returns
 `mcp_version`; if it differs, this skill is stale: reinstall it (below) or read the
 repo's `skills/datastudio-mcp/SKILL.md` and `CHANGELOG.md`.
 
@@ -207,9 +207,10 @@ fix: `settings_set` its `sortConcept` (field name) and `sortDir` again),
 - `NO_ACTIVE_REPORT`: call `report_open` or pass `report_id`.
 - `VERSION_CONFLICT`: re-read, re-plan. `EDITOR_STALE`: `report_refresh`, then retry.
 - `EDITOR_DIRTY`: a human editor tab has unsaved changes; wait, do not discard them.
-- `NATIVE_CONTRACT_CHANGED` / `*_CONTRACT_CHANGED`: Google changed the editor. Run
-  `bundle_contracts`; report the `changed` entries to the user (the fix belongs in
-  `bundle.py` of the MCP repo). Do not work around it with `report_patch`.
+- `NATIVE_CONTRACT_FAILED` / `*_CONTRACT_CHANGED`: Google changed the editor. Run
+  `bundle_contracts`; report the error (its cause names the contract) and any `changed`
+  entries to the user. The fix belongs in the MCP repo (`docs/health-check.md`). Do not
+  work around it with `report_patch`.
 - `UNPUBLISHED_DATASOURCE`: someone left a datasource draft; ask before publishing it.
 - `allow_shared_source` / `allow_in_use` flags exist for a reason: a reusable source
   has consumers outside this report. Ask the user before setting them.
@@ -217,6 +218,5 @@ fix: `settings_set` its `sortConcept` (field name) and `sortDir` again),
 ## Keeping the inventory honest
 
 The repo's `docs/inventory/ui-inventory.md` maps every editor UI surface to a tool and
-status; `docs/coverage.md` holds the evidence. After Google changes the editor, follow
-`docs/inventory/README.md` (refresh `native-catalog.json`, run `bundle_contracts`, walk
-the menus).
+status. After Google changes the editor, the maintainer runs `docs/health-check.md` (every
+tool on a sandbox report) and `docs/inventory/README.md` (new editor items).

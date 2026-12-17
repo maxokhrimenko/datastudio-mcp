@@ -498,7 +498,9 @@ def test_open_tab_for_sign_in_returns_to_the_report_with_its_account(tmp_path):
 
     browser = browser_for(tmp_path)
     browser._browser.contexts[0].new_page = new_page
-    asyncio.run(browser.open_tab(f"https://lookerstudio.google.com/reporting/{REPORT}?authuser=1", sign_in=True))
+    asyncio.run(
+        browser.open_tab(f"https://lookerstudio.google.com/reporting/{REPORT}?authuser=1",
+                         sign_in=True))
     parsed = urlparse(navigated[0])
     assert parsed.netloc == "accounts.google.com"
     assert parse_qs(parsed.query)["continue"] == [

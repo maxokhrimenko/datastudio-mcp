@@ -2,8 +2,8 @@ import asyncio
 import copy
 
 import pytest
-
 from test_component_filters import BrowserAdapter, FilterSession
+
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.group_filters import GroupFilterChange, GroupFilters

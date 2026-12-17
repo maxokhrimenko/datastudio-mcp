@@ -57,7 +57,8 @@ class BlendFilters:
                     raise StudioError("NOT_FOUND", "Data-view resource not found")
                 inputs = {q["path"]: q for q in view["inputs"]}
                 if change.input_path not in inputs:
-                    raise StudioError("INVALID_BLEND_INPUT", "Use an exact input path from blends_list")
+                    raise StudioError("INVALID_BLEND_INPUT",
+                                      "Use an exact input path from blends_list")
                 query = entries[change.blend_id]
                 for token in tokens(change.input_path):
                     query = query[int(token)] if isinstance(query, list) else query[token]
@@ -71,11 +72,13 @@ class BlendFilters:
                         raise StudioError("NOT_FOUND", "Saved filter ID not found")
                     definition = known[filter_id]
                     if not source_id or definition.get("datasourceId") != source_id:
-                        raise StudioError("FILTER_SOURCE_MISMATCH", "Filter must belong to the input datasource")
+                        raise StudioError("FILTER_SOURCE_MISMATCH",
+                                          "Filter must belong to the input datasource")
                     if source_id not in sources:
                         source = await self.studio.datasource(source_id)
                         if not json_equal(source["draft"], source["published"]):
-                            raise StudioError("UNPUBLISHED_DATASOURCE", "Matching draft/published required")
+                            raise StudioError("UNPUBLISHED_DATASOURCE",
+                                              "Matching draft/published required")
                         sources[source_id] = fingerprint(source)
                     validations[filter_id] = {"id": filter_id, "sourceId": source_id,
                                               "definition": definition}
@@ -97,7 +100,8 @@ class BlendFilters:
                 raise StudioError("VERSION_CONFLICT", "Report/pages changed during preparation")
             plan = {"changes": plans, "validation": native, "atomic_scope": "report_resources",
                     "source_guard": "Preflight, not cross-entity CAS",
-                    "scope": "Saved input filter lists; native validation on each filter source schema. "
+                    "scope": "Saved input filter lists; native validation on each filter "
+                             "source schema. "
                              "Not proof of blend execution or post-join filtering."}
             if dry_run:
                 return {"status": "planned", **plan}

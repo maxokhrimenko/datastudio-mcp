@@ -4,13 +4,13 @@ import copy
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
-
 from test_report_resources import Session
+
 from datastudio_mcp.browser import BrowserConfig, ReportSession, StudioError
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.filters import Filters, NewFilter
-from datastudio_mcp.service import Studio
 from datastudio_mcp.server import create_server
+from datastudio_mcp.service import Studio
 
 
 class FilterSession(Session):
@@ -58,17 +58,20 @@ def test_validated_batch_creation_preserves_registry_and_undo(tmp_path):
         entries = session.saved["report"]["resource"]["filter"]["entry"]
         assert entries[:2] == original["resource"]["filter"]["entry"]
         assert [e["value"]["name"] for e in entries[2:]] == ["A", "B"]
-        assert (await studio.restore_operation(result["operation_id"], dry_run=False))["status"] == "verified"
+        assert ((await studio.restore_operation(result["operation_id"], dry_run=False))["status"]
+                == "verified")
         assert session.saved["report"] == original
     asyncio.run(scenario())
 
 
-@pytest.mark.parametrize("mode,code", [("invalid", "INVALID_FILTER"), ("source-change", "VERSION_CONFLICT")])
+@pytest.mark.parametrize("mode,code",
+                         [("invalid", "INVALID_FILTER"), ("source-change", "VERSION_CONFLICT")])
 def test_invalid_filter_or_concurrent_source_change_never_journals_or_writes(tmp_path, mode, code):
     async def scenario():
         session = FilterSession(tmp_path, mode)
         with pytest.raises(StudioError) as caught:
-            await Filters(Studio(session)).create([spec("A")], fingerprint(session.saved["report"]), dry_run=False)
+            await Filters(Studio(session)).create([spec("A")], fingerprint(session.saved["report"]),
+                                                  dry_run=False)
         assert caught.value.code == code
         assert not session.writes and not session.config.state_dir.exists()
     asyncio.run(scenario())

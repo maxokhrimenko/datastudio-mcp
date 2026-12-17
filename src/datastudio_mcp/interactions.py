@@ -14,7 +14,8 @@ class Interactions:
 
     async def inspect(self, page_id: str, component_id: str) -> dict[str, Any]:
         saved = find_page(await self.studio.report(), page_id)
-        page = await self.studio.session.page()
+        # Control editors (a checkbox's state) exist only on the page the tab shows.
+        page = await self.studio.session.acquire(page_id)
         result = await page.evaluate(
             native_script(_INSPECT),
             {

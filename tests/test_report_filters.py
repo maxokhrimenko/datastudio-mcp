@@ -3,14 +3,14 @@ import copy
 
 import pytest
 from fastmcp import Client
-
 from test_filter_create import FilterSession
+
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.report_filters import ReportFilters
 from datastudio_mcp.report_resources import ReportResources, report_content
-from datastudio_mcp.service import Studio
 from datastudio_mcp.server import create_server
+from datastudio_mcp.service import Studio
 
 
 class BindingSession(FilterSession):

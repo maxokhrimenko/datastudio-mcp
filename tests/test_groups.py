@@ -2,12 +2,12 @@ import asyncio
 import copy
 
 import pytest
+from test_components import BrowserAdapter, GeometrySession, arrangement_objects
 
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.components import Components, GroupMove, NewGroup, translate_groups
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.service import Studio
-from test_components import BrowserAdapter, GeometrySession, arrangement_objects
 
 
 class GroupSession(GeometrySession):

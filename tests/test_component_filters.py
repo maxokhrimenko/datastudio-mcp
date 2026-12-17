@@ -3,8 +3,8 @@ import copy
 
 import pytest
 from pydantic import ValidationError
-
 from test_service import Session
+
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.component_filters import ComponentFilterChange, ComponentFilters
 from datastudio_mcp.document import fingerprint

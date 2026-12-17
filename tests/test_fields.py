@@ -136,12 +136,15 @@ def test_concept_merge_preserves_opaque_sort_dependency_across_array_changes():
         merge_concept_definitions(before, after, saved[:1])
 
 
-@pytest.mark.parametrize("column_type,concept_type", [(0, 0), (1, 3), (2, 2), (3, 1), (4, 1), (8, 6), (9, 7)])
+@pytest.mark.parametrize("column_type,concept_type",
+                         [(0, 0), (1, 3), (2, 2), (3, 1), (4, 1), (8, 6), (9, 7)])
 def test_formula_translates_column_enum_to_concept_enum(column_type, concept_type):
     selection = FieldSelection(component_id="c", dimensions=[ChartField(expression="validated")])
     column = {"dataType": column_type}
-    definition = selection_changes([selection], {("c", "validated"): column})[0].properties[0].value[0]
-    assert definition["queryTimeTransformation"]["dataTransformation"]["formulaOutputDataType"] == concept_type
+    definition = selection_changes([selection], {("c", "validated"): column})[0].properties[
+        0].value[0]
+    assert (definition["queryTimeTransformation"]["dataTransformation"]["formulaOutputDataType"]
+            == concept_type)
     assert column == {"dataType": column_type}
 
 

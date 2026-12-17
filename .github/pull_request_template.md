@@ -4,7 +4,7 @@
 
 ## How it was checked
 
-<!-- Tests run (`uv run pytest -q`), and whether it was tried on a live report. -->
+<!-- Checks run (see CLAUDE.md), and whether it was tried on a live report (docs/health-check.md). -->
 
 ## Checklist
 

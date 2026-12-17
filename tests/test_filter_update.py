@@ -4,13 +4,13 @@ import copy
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
-
 from test_filter_create import FilterSession
+
 from datastudio_mcp.browser import BrowserConfig, ReportSession, StudioError
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.filters import FilterConditionChange, Filters
-from datastudio_mcp.service import Studio
 from datastudio_mcp.server import create_server
+from datastudio_mcp.service import Studio
 
 
 def session_with_filters(root, mode="valid"):
@@ -45,15 +45,17 @@ def test_batch_update_keeps_ids_metadata_and_consumers_and_restores_full_trees(t
         assert [len(item["references"]) for item in result["changes"]] == [1, 2]
         entries = session.saved["report"]["resource"]["filter"]["entry"]
         assert [entry["key"] for entry in entries] == ["f1", "f2"]
-        for old, new in zip(before["report"]["resource"]["filter"]["entry"], entries):
+        for old, new in zip(before["report"]["resource"]["filter"]["entry"], entries, strict=True):
             expected = copy.deepcopy(old)
             expected["value"]["filterDefinition"] = new["value"]["filterDefinition"]
             expected["value"]["version"] = 3
             assert new == expected
         assert entries[0]["value"]["filterDefinition"]["filterExpression"]["numberValues"] == [100]
-        assert entries[1]["value"]["filterDefinition"]["filterExpression"]["filterConditionType"] == "LT"
+        assert (entries[1]["value"]["filterDefinition"]["filterExpression"]["filterConditionType"]
+                == "LT")
         assert session.saved["page"] == before["page"]
-        assert session.saved["report"]["resource"]["dataViewResource"] == before["report"]["resource"]["dataViewResource"]
+        assert (session.saved["report"]["resource"]["dataViewResource"]
+                == before["report"]["resource"]["dataViewResource"])
         undo = await studio.restore_operation(result["operation_id"], dry_run=False)
         assert undo["status"] == "verified"
         assert session.saved["report"] == before["report"]
@@ -148,7 +150,8 @@ def test_late_batch_failure_does_not_save_earlier_validated_filter(tmp_path, fai
         with pytest.raises(StudioError) as caught:
             await Filters(Studio(session)).update_conditions(
                 [change("f1"), change("f2")], fingerprint(before["report"]), dry_run=False)
-        assert caught.value.code == ("INVALID_FILTER" if failure == "second-filter" else "VERSION_CONFLICT")
+        assert (caught.value.code
+                == ("INVALID_FILTER" if failure == "second-filter" else "VERSION_CONFLICT"))
         assert session.validations == 2
         assert session.saved == before
         assert not session.writes and not session.config.state_dir.exists()

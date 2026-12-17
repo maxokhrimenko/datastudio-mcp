@@ -85,8 +85,10 @@ class Creation:
         if not 1 <= len(specs) <= 100:
             raise StudioError("INVALID_BATCH", "Create between 1 and 100 components")
         for spec in specs:
-            if any(getattr(field, "concept_name", None) for field in spec.dimensions + spec.metrics):
-                raise StudioError("CONCEPT_NOT_FOUND", "New components cannot retain existing concepts")
+            if any(getattr(field, "concept_name", None) for field in spec.dimensions
+                   + spec.metrics):
+                raise StudioError("CONCEPT_NOT_FOUND",
+                                  "New components cannot retain existing concepts")
             if spec.type.startswith(COMMUNITY_PREFIXES) and (spec.dimensions or spec.metrics):
                 raise StudioError(
                     "COMMUNITY_VIZ_FIELDS",

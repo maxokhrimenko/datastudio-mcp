@@ -43,7 +43,6 @@ from .fields import FieldSelection
 from .filter_conditions import FilterNode
 from .filters import FilterConditionChange, FilterRename, NewFilter
 from .formulas import FormulaOverride
-from .sharing import SharingMember
 from .group_filters import GroupFilterChange
 from .opening import list_reports, open_report
 from .page_import import PageImport, ThemeCopy
@@ -56,6 +55,7 @@ from .runtime_controls import (
     RuntimeParameterValue,
 )
 from .service import ComponentChange
+from .sharing import SharingMember
 from .switching import TypeChange
 from .variables import ReportVariable
 from .workspace import Workspace
@@ -1560,7 +1560,9 @@ def create_server(config: BrowserConfig, *, browser: Browser | None = None) -> F
 
         Keys and value shapes come from settings_describe (value = what describe shows,
         an option's value for dropdowns). Changes apply in order through the editor's own
-        bindings, so dependent settings follow as in the UI; theme settings on a built-in
+        bindings, so dependent settings follow as in the UI. Google rejects a scorecard
+        with both a metric and a dimension: to switch it to Dimension, send metrics → [],
+        then conceptMode → 0, then dimensions; theme settings on a built-in
         theme first copy it into the report's custom theme (as Customize does). Only the
         resulting native delta is written over the saved content; read-back verified;
         operation_restore undoes it. dry_run previews before/after without writing.

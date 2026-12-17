@@ -137,7 +137,6 @@ class Pages:
                         "attributeConfig": {
                             "pageAttribute": {
                                 "displayConfigVersion": 0,
-                                "datasourceConfigVersion": 2,
                                 "name": spec.name,
                             }
                         },

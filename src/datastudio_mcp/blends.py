@@ -71,8 +71,9 @@ def blend_inventory(config: dict, attached: set[str], *, include_definitions: bo
         block_source = definition.get("blockDatasource")
         inputs, joins, issues = [], [], []
 
-        def tree(node, path):
-            if not isinstance(node, dict) or sum(key in node for key in ("query", "join", "union")) != 1:
+        def tree(node, path, inputs, joins, issues):
+            if not isinstance(node, dict) or sum(key in node
+                                                 for key in ("query", "join", "union")) != 1:
                 issues.append({"path": pointer(path), "kind": "unrecognized_tree_node"})
                 return
             if "query" in node:
@@ -91,8 +92,10 @@ def blend_inventory(config: dict, attached: set[str], *, include_definitions: bo
                 item = {"path": pointer(path + ("query",)), "datasource_id": source_id,
                         "display_name": query.get("displayName"),
                         "datasource_attached": isinstance(source_id, str) and source_id in attached,
-                        "concept_count": len(query["concepts"]) if isinstance(query.get("concepts"), list) else None,
-                        "filter_ids": copy.deepcopy(filters.get("filterIds", [])) if isinstance(filters, dict) else None,
+                        "concept_count": len(query["concepts"])
+                        if isinstance(query.get("concepts"), list) else None,
+                        "filter_ids": copy.deepcopy(filters.get("filterIds", []))
+                        if isinstance(filters, dict) else None,
                         "has_date_range_dimension": "dateRangeDimension" in query}
                 if not isinstance(source_id, str) or not source_id:
                     issues.append({"path": item["path"], "kind": "missing_query_datasource"})
@@ -112,7 +115,7 @@ def blend_inventory(config: dict, attached: set[str], *, include_definitions: bo
                 merge["union_key_pairs"] = copy.deepcopy(join.get("unionKeyPair"))
             joins.append(merge)
             for side in ("left", "right"):
-                tree(join.get(side), path + (kind, side))
+                tree(join.get(side), path + (kind, side), inputs, joins, issues)
 
         if not isinstance(block_source, dict):
             issues.append({"path": "/blockDatasource", "kind": "unrecognized_block_datasource"})
@@ -126,15 +129,19 @@ def blend_inventory(config: dict, attached: set[str], *, include_definitions: bo
             if not isinstance(block, dict) or "treeQueryBlockConfig" not in block:
                 issues.append({"path": pointer(path), "kind": "unrecognized_block"})
                 continue
-            tree(block["treeQueryBlockConfig"], path + ("treeQueryBlockConfig",))
+            tree(block["treeQueryBlockConfig"], path + ("treeQueryBlockConfig",), inputs, joins,
+                 issues)
         output = block_source.get("datasourceBlock")
         if not isinstance(output, dict):
-            issues.append({"path": "/blockDatasource/datasourceBlock", "kind": "malformed_output_block"})
+            issues.append(
+                {"path": "/blockDatasource/datasourceBlock", "kind": "malformed_output_block"})
             output = {}
         item = {"id": blend_id, "name": output.get("name"), "fingerprint": fingerprint(entry),
-                "output_field_count": len(output["fields"]) if isinstance(output.get("fields"), list) else None,
+                "output_field_count": len(output["fields"])
+                if isinstance(output.get("fields"), list) else None,
                 "inputs": inputs, "joins": joins, "issues": issues,
-                "references": references[blend_id], "has_no_exact_references": not references[blend_id]}
+                "references": references[blend_id],
+                "has_no_exact_references": not references[blend_id]}
         if include_definitions:
             item["definition"] = copy.deepcopy(definition)
         blends.append(item)
@@ -153,11 +160,13 @@ class Blends:
         page = await self.studio.session.page()
         try:
             result = await asyncio.wait_for(
-                page.evaluate(native_script(_JOIN_TYPES), {"reportId": self.studio.config.report_id}),
+                page.evaluate(native_script(_JOIN_TYPES),
+                              {"reportId": self.studio.config.report_id}),
                 timeout=self.studio.config.timeout_ms / 1000,
             )
         except Exception as exc:
-            raise StudioError("NATIVE_CONTRACT_FAILED", "Native blend join catalog unavailable") from exc
+            raise StudioError("NATIVE_CONTRACT_FAILED",
+                              "Native blend join catalog unavailable") from exc
         if result.get("error"):
             raise StudioError(result["error"], "Native blend join catalog refused")
         return result
@@ -187,11 +196,13 @@ class Blends:
             for query in candidate_inventory["blends"][0]["inputs"]:
                 source_id = query["datasource_id"]
                 if not isinstance(source_id, str) or not source_id:
-                    raise StudioError("INVALID_BLEND", "Input datasource missing for schema rebuild")
+                    raise StudioError("INVALID_BLEND",
+                                      "Input datasource missing for schema rebuild")
                 if source_id not in sources:
                     source = await self.studio.datasource(source_id)
                     if fingerprint(source["draft"]) != fingerprint(source["published"]):
-                        raise StudioError("UNPUBLISHED_DATASOURCE", "Matching draft/published required")
+                        raise StudioError("UNPUBLISHED_DATASOURCE",
+                                          "Matching draft/published required")
                     sources[source_id] = fingerprint(source)
         page = await self.studio.session.page()
         try:
@@ -202,7 +213,8 @@ class Blends:
                 "rebuildOutputSchema": rebuild_output_schema,
             }), timeout=self.studio.config.timeout_ms / 1000)
         except Exception as exc:
-            raise StudioError("NATIVE_CONTRACT_FAILED", "Native blend validation unavailable") from exc
+            raise StudioError("NATIVE_CONTRACT_FAILED",
+                              "Native blend validation unavailable") from exc
         if result.get("error"):
             raise StudioError(result["error"], "Native blend validation refused")
         for source_id, token in sources.items():
@@ -210,7 +222,8 @@ class Blends:
                 raise StudioError("VERSION_CONFLICT", "Source changed during output schema rebuild")
         if fingerprint((await self.studio.report())["reportConfig"]) != fingerprint(before):
             raise StudioError("VERSION_CONFLICT", "Report changed during blend validation")
-        return {"blend_id": blend_id, "report_content_fingerprint": inventory["report_content_fingerprint"],
+        return {"blend_id": blend_id,
+                "report_content_fingerprint": inventory["report_content_fingerprint"],
                 **result}
 
     async def inventory(self, blend_id: str | None = None) -> dict:
@@ -221,7 +234,8 @@ class Blends:
             return result
         for item in result["blends"]:
             if item["id"] == blend_id:
-                return {"blend": item, "report_content_fingerprint": result["report_content_fingerprint"],
+                return {"blend": item,
+                        "report_content_fingerprint": result["report_content_fingerprint"],
                         "scope": result["scope"]}
         raise StudioError("NOT_FOUND", "Data-view resource not found in this report")
 
@@ -240,7 +254,8 @@ class Blends:
             if any(blend_id not in known for blend_id in ids):
                 raise StudioError("NOT_FOUND", "Data-view resource not found in this report")
             target = report_content(before)
-            entries = {entry["key"]: entry for entry in target["resource"]["dataViewResource"]["entry"]}
+            entries = {entry["key"]: entry
+                       for entry in target["resource"]["dataViewResource"]["entry"]}
             plans = []
             for change in changes:
                 value = entries[change.blend_id]["value"]
@@ -249,7 +264,8 @@ class Blends:
                 if not isinstance(output, dict):
                     raise StudioError("INVALID_BLEND", "Data-view has no output datasource block")
                 plans.append({"blend_id": change.blend_id, "before": output.get("name"),
-                              "after": change.name, "references": known[change.blend_id]["references"]})
+                              "after": change.name,
+                              "references": known[change.blend_id]["references"]})
                 output["name"] = change.name
             plan = {"changes": plans, "atomic_scope": "report_resources"}
             if dry_run:
@@ -335,11 +351,13 @@ _JOIN_TYPES = """({reportId}) => {
         code_space:'native_runtime_merge_type_not_saved_wire_type',
         scope:'Native merge selector enum and current Union feature flag. '
             +'Codes are runtime values, not values to copy into saved join.type. '
-            +'Availability is not proof of a valid configuration, write support or query execution.'};
+            +'Availability is not proof of a valid configuration, write support or query '
+            +'execution.'};
 }"""
 
 
-_VALIDATE_BLEND = """({reportId,version,blendId,definition,candidate=definition,rebuildOutputSchema=false}) => {
+_VALIDATE_BLEND = """({reportId,version,blendId,definition,candidate=definition,
+    rebuildOutputSchema=false}) => {
     const i=window.angular?.element(document.body).injector();
     if(!i?.has('reportContextService'))return {error:'EDITOR_NOT_READY'};
     const report=i.get('reportContextService').getReport();
@@ -348,9 +366,11 @@ _VALIDATE_BLEND = """({reportId,version,blendId,definition,candidate=definition,
     if(Object.values(report.isChanged||{}).some(Boolean))return {error:'EDITOR_DIRTY'};
     const equal=(a,b)=>{
         if(a===b)return true;
-        if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+        if(!a||!b||typeof a!=='object'||typeof b!=='object'||
+            Array.isArray(a)!==Array.isArray(b))return false;
         const keys=Object.keys(a);
-        return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+        return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[
+            k]));
     };
     if(definition!==null&&!equal(report.getResourceById('dataViewResource',blendId),definition))
         return {error:'EDITOR_STALE'};
@@ -364,7 +384,8 @@ _VALIDATE_BLEND = """({reportId,version,blendId,definition,candidate=definition,
     while(node){
         const kinds=['query','join','union'].filter(k=>Object.hasOwn(node,k));
         if(kinds.length!==1)return {error:'UNSUPPORTED_BLEND_SHAPE'};
-        if(kinds[0]==='query'){if(!node.query||typeof node.query!=='object')return {error:'UNSUPPORTED_BLEND_SHAPE'};break;}
+        if(kinds[0]==='query'){if(!node.query||typeof node.query!=='object')return {error:
+            'UNSUPPORTED_BLEND_SHAPE'};break;}
         const merge=node[kinds[0]];
         if(!merge?.right?.query||merge.right.join||merge.right.union||!merge.left)
             return {error:'UNSUPPORTED_BLEND_SHAPE'};
@@ -396,15 +417,19 @@ _VALIDATE_BLEND = """({reportId,version,blendId,definition,candidate=definition,
     const escape=k=>String(k).replaceAll('~','~0').replaceAll('/','~1');
     const diffs=(a,b,path='')=>{
         if(equal(a,b))return [];
-        if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return [path];
-        return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>diffs(a[k],b[k],path+'/'+escape(k)));
+        if(!a||!b||typeof a!=='object'||typeof b!=='object'||
+            Array.isArray(a)!==Array.isArray(b))return [path];
+        return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>diffs(a[k],b[k],
+            path+'/'+escape(k)));
     };
     return {structurally_valid:issues.length===0,issues,
         runtime_joins:structuredClone(tree.joins),
         input_datasource_ids:tree.queries.map(q=>q.datasourceId),
         normalization_paths:diffs(candidate,serialized),
-        ...(rebuildOutputSchema?{rebuilt_output_fields:serialized.blockDatasource.datasourceBlock.fields,
+        ...(rebuildOutputSchema?{rebuilt_output_fields:
+            serialized.blockDatasource.datasourceBlock.fields,
             output_schema_rebuilt:true}:{}),
         scope:'Detached native structural validation only. No source access/type validation, '
-            +'feature availability, query execution or publication is inferred. Serialization is not saved.'};
+            +'feature availability, query execution or publication is inferred. '
+            +'Serialization is not saved.'};
 }"""

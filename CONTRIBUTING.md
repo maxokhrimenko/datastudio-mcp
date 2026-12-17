@@ -9,7 +9,8 @@ Thanks for helping to improve MCP for Google Datastudio by Max Omen.
    fingerprint-checked, journalled and read back; no company-, customer- or person-specific
    data in code, tests or docs (use example IDs, emails and project names).
 3. Write everything in English (see below).
-4. Run the offline tests: `uv sync --frozen && uv run pytest -q`.
+4. Run the checks listed in [CLAUDE.md](CLAUDE.md). If you changed how a tool talks to the
+   editor, try it on a report of your own ([docs/health-check.md](docs/health-check.md)).
 5. Add a line to `CHANGELOG.md` for any user-visible change.
 6. Open a pull request against `main` and tick the contributor-terms box in the template.
 

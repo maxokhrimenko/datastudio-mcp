@@ -8,7 +8,7 @@ from typing import Any
 from .browser import StudioError
 from .bundle import native_script
 from .document import json_equal
-from .interactions import Interactions, _INSPECT
+from .interactions import _INSPECT, Interactions
 
 
 def native_snapshot(state: dict) -> dict:
@@ -50,7 +50,8 @@ class Checkbox:
         if json_equal(current, before):
             return {"status": "unchanged", "restored_operation_id": record["operation_id"]}
         if "after" not in record:
-            raise StudioError("UNRESOLVED_OPERATION", "Runtime read-back missing; inspect before recovery")
+            raise StudioError("UNRESOLVED_OPERATION",
+                              "Runtime read-back missing; inspect before recovery")
         if not json_equal(current, record["after"]):
             raise StudioError("VERSION_CONFLICT", "Viewer changed after this operation")
         check_checkbox(current)
@@ -68,7 +69,8 @@ class Checkbox:
             return {"status": "unchanged", **plan}
         operation_id = str(uuid.uuid4())
         record = {"kind": "checkbox_interaction", "operation_id": operation_id,
-                  "report_id": self.studio.config.report_id, "started_at": datetime.now(UTC).isoformat(),
+                  "report_id": self.studio.config.report_id,
+                  "started_at": datetime.now(UTC).isoformat(),
                   "state": "prepared", "before": before, "intended": plan}
         self.studio._journal(operation_id, record)
         current = await self.interactions.inspect(before["page_id"], before["component_id"])
@@ -80,7 +82,8 @@ class Checkbox:
         record["state"] = "dispatched"
         self.studio._journal(operation_id, record)
         try:
-            response = await asyncio.wait_for(page.evaluate(native_script(_APPLY.replace("__INSPECT__", _INSPECT)), {
+            response = await asyncio.wait_for(
+                page.evaluate(native_script(_APPLY.replace("__INSPECT__", _INSPECT)), {
                 "reportId": self.studio.config.report_id, "pageId": before["page_id"],
                 "componentId": before["component_id"], "version": before["editor_page_version"],
                 "expected": native_snapshot(before), "value": value, "reset": reset,
@@ -109,7 +112,8 @@ class Checkbox:
         self.studio._journal(operation_id, record)
         return {"status": record["state"], "operation_id": operation_id,
                 "dispatch_error": record.get("dispatch_error"), "after": record.get("after"),
-                "verification_scope": "Control state and saved page; not consumer query results", **plan}
+                "verification_scope": "Control state and saved page; not consumer query results",
+                **plan}
 
 
 _APPLY = """args => {
@@ -120,13 +124,16 @@ _APPLY = """args => {
     if(actual.error)return actual;
     const canonical=value=>JSON.stringify(value&&typeof value==='object'?
         (Array.isArray(value)?value.map(v=>JSON.parse(canonical(v))):
-        Object.fromEntries(Object.keys(value).sort().map(k=>[k,JSON.parse(canonical(value[k]))]))):value);
+        Object.fromEntries(Object.keys(value).sort().map(k=>[k,JSON.parse(canonical(value[k]))]))):
+            value);
     if(canonical(actual)!==canonical(args.expected))return {error:'VERSION_CONFLICT'};
     const checkbox=actual.checkbox;
-    if(checkbox.status!=='available'||checkbox.is_parameter||checkbox.is_analysis||!checkbox.enabled)
+    if(checkbox.status!=='available'||checkbox.is_parameter||checkbox.is_analysis
+        ||!checkbox.enabled)
         return {error:'CONTROL_UNSUPPORTED'};
     const i=window.angular.element(document.body).injector();
-    const component=i.get('reportContextService').getReport().getPage(args.pageId).getComponent(args.componentId);
+    const component=i.get('reportContextService').getReport().getPage(args.pageId).getComponent(
+        args.componentId);
     const controllers=[...document.querySelectorAll('canvas-control-editor')]
         .map(node=>window.angular.element(node).controller('canvasControlEditor'))
         .filter(c=>c?.componentId===args.componentId);

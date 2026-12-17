@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .browser import StudioError
 from .components import Components, select_top_level
-from .field_models import ChartField
 from .document import fingerprint, json_equal
+from .field_models import ChartField
 from .formulas import Formulas
 from .settings import ComponentSettings, PropertyChange, Settings
 

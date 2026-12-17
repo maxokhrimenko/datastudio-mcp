@@ -272,7 +272,8 @@ def test_only_a_bigquery_source_is_reconnected(tmp_path, monkeypatch):
 
 def test_credentials_default_to_the_projects_canonical_reader(tmp_path, monkeypatch):
     monkeypatch.setenv(
-        "DATASTUDIO_SERVICE_ACCOUNT_TEMPLATE", "datastudio-viewer@{project}.iam.gserviceaccount.com")
+        "DATASTUDIO_SERVICE_ACCOUNT_TEMPLATE",
+        "datastudio-viewer@{project}.iam.gserviceaccount.com")
 
     async def run():
         session = StandaloneSession(tmp_path)
@@ -304,7 +305,8 @@ def test_canonical_account_needs_a_template_and_one_bigquery_project(monkeypatch
     with pytest.raises(StudioError, match="DATASTUDIO_SERVICE_ACCOUNT_TEMPLATE"):
         canonical_account({"blocks": [block]})
     monkeypatch.setenv(
-        "DATASTUDIO_SERVICE_ACCOUNT_TEMPLATE", "datastudio-viewer@{project}.iam.gserviceaccount.com")
+        "DATASTUDIO_SERVICE_ACCOUNT_TEMPLATE",
+        "datastudio-viewer@{project}.iam.gserviceaccount.com")
     with pytest.raises(StudioError, match="pass it"):
         canonical_account({"blocks": [block]})
     billed = {"projectId": "data-project", "billingProjectId": "example-billing"}

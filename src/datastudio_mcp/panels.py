@@ -304,25 +304,30 @@ _PANEL = r"""async ({reportId,kind,pageId,componentId,mode,version,search,change
         const deps=Object.values(rule).find(v=>Array.isArray(v)&&v.every(x=>typeof x==='string'));
         // Only rules over inputs are replayed; others read editor context we do not have.
         if(!deps||!deps.every(d=>Object.hasOwn(ui,d)||inputs[d]))return false;
-        try{return rule.callback(...deps.map(d=>Object.hasOwn(ui,d)?ui[d]:read(inputs[d],model)))===true}
+        try{return rule.callback(...deps.map(d=>Object.hasOwn(ui,d)?ui[d]:read(inputs[d],
+            model)))===true}
         catch{return false}
     };
     // Describe: an input a panel-only choice can enable is writable together with it.
     const choiceOpens=(inputs,key)=>{
         const rule=inputs[key]?.enabledBy;
-        const deps=rule&&Object.values(rule).find(v=>Array.isArray(v)&&v.every(x=>typeof x==='string'));
-        return !!deps&&deps.some(d=>inputs[d]?.bindingMethods?.writeToConfig&&uiOnly(inputs[d].bindingMethods));
+        const deps=rule&&Object.values(rule).find(v=>Array.isArray(v)&&v.every(x=>
+            typeof x==='string'));
+        return !!deps&&deps.some(d=>inputs[d]?.bindingMethods?.writeToConfig&&uiOnly(inputs[
+            d].bindingMethods));
     };
     // Describe: the next free numbered slot (referenceLineType2) opens by its section's Add
     // button (referenceLineAdd), so it is writable together with that click. The button
     // finds that slot in the display key it reads.
-    const textBox=(m,inputs)=>m.getDisplayType?.()==='simple-description'&&!Object.hasOwn(inputs,'text');
+    const textBox=(m,inputs)=>m.getDisplayType?.()==='simple-description'&&!Object.hasOwn(inputs,
+        'text');
     const adderOpens=(inputs,key)=>{
         const n=Number(/(\d+)$/.exec(key)?.[1]);
         return n>0&&Object.entries(inputs).some(([k,v])=>{
             if(v?.type!=='actionButton'||v.disabled===true||!/Add$/.test(k)||
                 !key.startsWith(k.slice(0,-3))||/Band/.test(key)!==/Band/.test(k))return false;
-            const slots=/getDisplayKeyValue\("(\w+)"\)/.exec(Function.prototype.toString.call(v.action))?.[1];
+            const slots=/getDisplayKeyValue\("(\w+)"\)/
+                .exec(Function.prototype.toString.call(v.action))?.[1];
             if(!slots)return false;
             let list;try{list=model.getDisplayKeyValue(slots)}catch{return false}
             let free=0;while(free<10&&list?.[free]!=null)free++;
@@ -332,7 +337,8 @@ _PANEL = r"""async ({reportId,kind,pageId,componentId,mode,version,search,change
     // The theme picker's values are native objects whose id field is minified; they are
     // shown and taken as {id,isModernTheme} and matched to the picker's own options.
     const themeView=v=>{
-        const k=v&&typeof v==='object'?Object.keys(v).find(k=>k!=='isModernTheme'&&typeof v[k]==='string'):null;
+        const k=v&&typeof v==='object'?Object.keys(v).find(k=>k!=='isModernTheme'&&typeof v[
+            k]==='string'):null;
         return k?{id:v[k],isModernTheme:!!v.isModernTheme}:v;
     };
     const shown=(key,v)=>key==='theme'?themeView(v):v;
@@ -357,7 +363,8 @@ _PANEL = r"""async ({reportId,kind,pageId,componentId,mode,version,search,change
                 .toLowerCase().includes(needle)).map(([key,input])=>{
             const b=input.bindingMethods||{};
             return {key,label:clean(input.label||input.tooltip||input.name),control:input.type,
-                tab:where[key]?.tab||null,section:where[key]?.section||null,value:shown(key,read(input,model)),
+                tab:where[key]?.tab||null,section:where[key]?.section||null,value:shown(key,read(
+                    input,model)),
                 options:Array.isArray(input.options)?input.options.map(o=>({name:clean(o.name),
                     value:clean(shown(key,o.value))})):null,
                 min:input.min??null,max:input.max??null,step:input.step??null,
@@ -483,7 +490,8 @@ _PANEL = r"""async ({reportId,kind,pageId,componentId,mode,version,search,change
                 }
                 model.syncState?.();model.syncDisplayState?.();
             }catch(error){
-                return {error:'PROPERTY_WRITE_FAILED',details:{key,message:String(error?.message||error)}};
+                return {error:'PROPERTY_WRITE_FAILED',details:{key,message:String(error?.message
+                    ||error)}};
             }
             properties.push({key,action:true});
             continue;
@@ -562,7 +570,8 @@ _PANEL = r"""async ({reportId,kind,pageId,componentId,mode,version,search,change
                         hint:'not a field of the component datasource'}};
                     const namespace=defs[0]?.namespace||'t0';
                     const name='qt_'+Math.random().toString(36).slice(2,12);
-                    def={name,namespace,queryTimeTransformation:{dataTransformation:{sourceFieldName:id}}};
+                    def={name,namespace,queryTimeTransformation:{dataTransformation:{
+                        sourceFieldName:id}}};
                     model.getConfig().conceptDefs[name]=def;
                 }
                 resolved.push({id:`${def.namespace}.${def.name}`,name:def.name,
@@ -591,7 +600,8 @@ _PANEL = r"""async ({reportId,kind,pageId,componentId,mode,version,search,change
             b.onConfigChange?.affectOtherConfig?.(model,event);
             model.syncState?.();model.syncDisplayState?.();
         }catch(error){
-            return {error:'PROPERTY_WRITE_FAILED',details:{key,message:String(error?.message||error)}};
+            return {error:'PROPERTY_WRITE_FAILED',details:{key,message:String(error?.message
+                ||error)}};
         }
         let fresh=(await panel.getPropertyInputConfig(model))[key];
         let actual=fresh?read(fresh,model):read(input,model);

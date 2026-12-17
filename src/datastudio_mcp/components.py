@@ -370,7 +370,8 @@ class Components:
                 "removed_groups": [by_id[g] for g in group_ids],
                 "atomic_scope": "page",
                 "control_scope_changes": True,
-                "effect": "Removes group filters and returns members to page scope; components retained",
+                "effect": "Removes group filters and returns members to page scope; "
+                          "components retained",
             }
             if dry_run:
                 return {"status": "planned", **plan}
@@ -516,7 +517,8 @@ class Components:
             _, frame = await self._checked(page_id, expected)
             await Native(self.studio.session).require_static_page(frame)
             after = copy.deepcopy(frame["page"])
-            top = {c["componentId"]: vertical_extent(c)[0] for c in after.get("componentConfig", [])}
+            top = {c["componentId"]: vertical_extent(c)[0]
+                   for c in after.get("componentConfig", [])}
             unit = {cid: [cid] for cid in top}  # what moves together with a component
             for group in after.get("groupConfig", []):
                 members = [m for m in group.get("componentId", []) if m in top]

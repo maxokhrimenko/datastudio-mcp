@@ -17,7 +17,8 @@ def predicate(**extra):
 def test_and_or_include_and_numeric_values_preserve_structure():
     tree = parse({"kind": "and", "children": [predicate(), {"kind": "or", "children": [
         predicate(include=False, condition="NU", number_values=[]),
-        predicate(field={"name": "business"}, condition="IN", number_values=[], string_values=["A", "B"]),
+        predicate(field={"name": "business"}, condition="IN", number_values=[],
+                  string_values=["A", "B"]),
     ]}]})
     result = filter_definition(tree)
     first, group = result["and"]["filterDefinitions"]
@@ -25,14 +26,19 @@ def test_and_or_include_and_numeric_values_preserve_structure():
     assert first["filterExpression"]["conceptType"] == 0
     assert group["or"]["filterDefinitions"][0]["filterExpression"]["include"] is False
     assert group["or"]["filterDefinitions"][1]["filterExpression"]["stringValues"] == ["A", "B"]
-    assert len({node["filterExpression"]["concept"]["name"] for node in [first, *group["or"]["filterDefinitions"]]}) == 3
+    assert (
+        len(
+            {node["filterExpression"]["concept"]["name"]
+             for node in [first, *group["or"]["filterDefinitions"]]}) == 3)
 
 
 def test_calculated_boolean_reuses_validated_enum_conversion():
-    tree = parse(predicate(field={"expression": "t0.revenue > 600000"}, condition="T", number_values=[]))
+    tree = parse(
+        predicate(field={"expression": "t0.revenue > 600000"}, condition="T", number_values=[]))
     with pytest.raises(StudioError, match="validation"):
         filter_definition(tree)
-    expr = filter_definition(tree, {("root", tree.field.expression): {"dataType": 1}})["filterExpression"]
+    expr = filter_definition(tree, {("root", tree.field.expression): {"dataType": 1}})[
+        "filterExpression"]
     assert expr["queryTimeTransformation"]["dataTransformation"]["formulaOutputDataType"] == 3
     assert expr["filterConditionType"] == "T"
 
@@ -40,7 +46,9 @@ def test_calculated_boolean_reuses_validated_enum_conversion():
 def test_metrics_require_explicit_aggregation_and_retained_ids_are_rejected():
     with pytest.raises(StudioError, match="aggregation"):
         filter_definition(parse(predicate(role="metric")))
-    expr = filter_definition(parse(predicate(role="metric", field={"name": "revenue", "aggregation": 6})))["filterExpression"]
+    expr = filter_definition(
+        parse(predicate(role="metric", field={"name": "revenue", "aggregation": 6})))[
+            "filterExpression"]
     assert expr["conceptType"] == 1
     assert expr["queryTimeTransformation"]["dataTransformation"]["aggregation"] == 6
     with pytest.raises(StudioError, match="retain"):

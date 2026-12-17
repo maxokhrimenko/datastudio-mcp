@@ -3,13 +3,13 @@ import copy
 
 import pytest
 from pydantic import ValidationError
+from test_blend_rename import session_with_blends
 
 from datastudio_mcp.blends import BlendInputRename, Blends
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.report_resources import report_content
 from datastudio_mcp.service import Studio
-from test_blend_rename import session_with_blends
 
 PATH = "/blockDatasource/blocks/0/treeQueryBlockConfig/query"
 
@@ -40,14 +40,18 @@ def test_batch_changes_only_input_names_and_clear_undo_are_lossless(tmp_path):
         assert write["status"] == "verified" and len(session.writes) == 1
         expected = report_content(before)
         for entry in expected["resource"]["dataViewResource"]["entry"]:
-            entry["value"]["blockDatasource"]["blocks"][0]["treeQueryBlockConfig"]["query"]["displayName"] = "Same"
+            entry["value"]["blockDatasource"]["blocks"][0]["treeQueryBlockConfig"]["query"][
+                "displayName"] = "Same"
         assert report_content(session.saved) == expected
         clear = await service.rename_inputs([spec("b1", ""), spec("b2", "")],
             fingerprint(session.saved["report"]), dry_run=False)
-        assert clear["status"] == "verified" and report_content(session.saved) == report_content(before)
-        assert (await studio.restore_operation(clear["operation_id"], dry_run=False))["status"] == "verified"
+        assert (clear["status"] == "verified" and report_content(session.saved)
+                == report_content(before))
+        assert ((await studio.restore_operation(clear["operation_id"], dry_run=False))["status"]
+                == "verified")
         assert report_content(session.saved) == expected
-        assert (await studio.restore_operation(write["operation_id"], dry_run=False))["status"] == "verified"
+        assert ((await studio.restore_operation(write["operation_id"], dry_run=False))["status"]
+                == "verified")
         assert report_content(session.saved) == report_content(before)
     asyncio.run(run())
 
@@ -59,7 +63,8 @@ def test_invalid_or_late_bad_target_never_journals_or_writes(tmp_path, changes):
         session = session_with_blends(tmp_path)
         before = copy.deepcopy(session.saved)
         with pytest.raises(StudioError):
-            await Blends(Studio(session)).rename_inputs(changes, fingerprint(before["report"]), dry_run=False)
+            await Blends(Studio(session)).rename_inputs(changes, fingerprint(before["report"]),
+                                                        dry_run=False)
         assert session.saved == before and not session.writes
         assert not session.config.state_dir.exists()
     asyncio.run(run())

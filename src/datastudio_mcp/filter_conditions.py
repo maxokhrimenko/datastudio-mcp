@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Annotated, Any, Literal, TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -59,7 +59,8 @@ def predicates(tree: FilterNode) -> list[tuple[str, FilterPredicate]]:
             raise StudioError("FILTER_TOO_COMPLEX", "At most 100 nodes and 8 nested groups")
         if isinstance(node, FilterPredicate):
             if node.field.concept_name:
-                raise StudioError("CONCEPT_NOT_FOUND", "A new filter cannot retain a chart-local concept ID")
+                raise StudioError("CONCEPT_NOT_FOUND",
+                                  "A new filter cannot retain a chart-local concept ID")
             result.append((path, node))
         else:
             for index, child in enumerate(node.children):
@@ -101,7 +102,8 @@ class FilterConditions:
         leaves = predicates(tree)
         source = await self.studio.datasource(datasource_id)
         if not json_equal(source["draft"], source["published"]):
-            raise StudioError("UNPUBLISHED_DATASOURCE", "Filter validation requires matching draft/published")
+            raise StudioError("UNPUBLISHED_DATASOURCE",
+                              "Filter validation requires matching draft/published")
         token = fingerprint(source)
         fields = source["draft"].get("datasourceBlock", {}).get("fields")
         if not isinstance(fields, list):
@@ -123,15 +125,19 @@ class FilterConditions:
                 validated[(path, leaf.field.expression)] = result["column"]
         definition = filter_definition(tree, validated)
         if fingerprint(await self.studio.datasource(datasource_id)) != token:
-            raise StudioError("VERSION_CONFLICT", "Datasource changed before native filter validation")
+            raise StudioError("VERSION_CONFLICT",
+                              "Datasource changed before native filter validation")
         result = await self._native({"datasourceId": datasource_id, "definition": definition,
                                      "physicalTypes": physical, "catalogOnly": False})
         if fingerprint(await self.studio.datasource(datasource_id)) != token:
-            raise StudioError("VERSION_CONFLICT", "Datasource changed during native filter validation")
+            raise StudioError("VERSION_CONFLICT",
+                              "Datasource changed during native filter validation")
         return {**result, "datasource_id": datasource_id, "source_fingerprint": token,
                 "definition": definition, "filter_version": 3,
-                "scope": "Native condition validation only; no saved resource or query-result proof. "
-                         "Does not independently compile regex or validate backend-specific execution."}
+                "scope": "Native condition validation only; "
+                         "no saved resource or query-result proof. "
+                         "Does not independently compile regex or validate "
+                         "backend-specific execution."}
 
     async def _native(self, arguments: dict) -> dict:
         page = await self.studio.session.page()
@@ -140,7 +146,8 @@ class FilterConditions:
                 "reportId": self.studio.config.report_id, **arguments,
             }), timeout=self.studio.config.timeout_ms / 1000)
         except Exception as exc:
-            raise StudioError("NATIVE_CONTRACT_FAILED", "Cannot inspect native filter contract") from exc
+            raise StudioError("NATIVE_CONTRACT_FAILED",
+                              "Cannot inspect native filter contract") from exc
         if result.get("error"):
             raise StudioError(result["error"], "Native filter catalog/schema is unavailable")
         return result

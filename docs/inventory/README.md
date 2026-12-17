@@ -25,14 +25,12 @@ the checklist to walk when Google ships changes, instead of rediscovering the pr
    `native-catalog.json`. `git diff docs/inventory/native-catalog.json` lists every type, preset
    or setting that appeared, changed or vanished. New settings need no code: `settings_describe`
    and `settings_set` read the same panels. Removed/renamed keys may break saved scripts.
-2. Run `bundle_contracts` on the same report. A `changed` contract names the resolver in
-   `bundle.py` to update.
+2. Run the [health check](../health-check.md): it finds every tool the release broke.
 3. Walk the menus listed in ui-inventory.md (File, Edit, View, Insert, Page, Arrange,
    Resource, Help, toolbar, header, component context menu, Theme and layout, Add data). For a
    new item: perform it in the sandbox editor while recording the RPCs it sends (Playwright
    `page.on("request")` over the MCP profile's CDP port) and diff `report_content_get` /
    `page_get` before and after. Add a row with the result.
-4. Re-run the sample flow (the sandbox report) for rows marked ✅ that touch changed areas.
 
 The generic engines mean most UI additions are covered automatically:
 `settings_describe`/`settings_set` (every property panel, including theme and common sections),

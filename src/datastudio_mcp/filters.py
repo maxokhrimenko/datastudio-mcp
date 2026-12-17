@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .browser import StudioError
 from .document import fingerprint
-from .report_resources import ReportResources, report_content
 from .filter_conditions import FilterConditions, FilterNode
+from .report_resources import ReportResources, report_content
 
 if TYPE_CHECKING:
     from .service import Studio
@@ -24,7 +24,8 @@ def pointer(path: tuple[str | int, ...]) -> str:
 def filter_inventory(config: dict[str, Any], attached_source_ids: set[str]) -> dict[str, Any]:
     report = config.get("report")
     if not isinstance(report, dict) or not isinstance(config.get("page"), list):
-        raise StudioError("INVALID_REPORT", "Full report and pages are required for filter references")
+        raise StudioError("INVALID_REPORT",
+                          "Full report and pages are required for filter references")
     resources = report.get("resource", {})
     if not isinstance(resources, dict):
         raise StudioError("INVALID_REPORT", "Malformed report resources")
@@ -68,7 +69,8 @@ def filter_inventory(config: dict[str, Any], attached_source_ids: set[str]) -> d
                                     and isinstance(path[-1], int))
             match = {"path": pointer(path), "owner": owner or {},
                      "kind": "filter_list" if in_filter_list else (
-                         "blend_filter_list" if in_blend_filter_list else "unclassified_exact_reference")}
+                         "blend_filter_list" if in_blend_filter_list
+                         else "unclassified_exact_reference")}
             if value in references:
                 references[value].append(match)
             elif in_filter_list or in_blend_filter_list:
@@ -88,7 +90,8 @@ def filter_inventory(config: dict[str, Any], attached_source_ids: set[str]) -> d
     return {"filters": filters, "resource_fingerprint": fingerprint(resource),
             "report_content_fingerprint": fingerprint(report),
             "dangling_filter_references": dangling,
-            "reference_scope": "Exact string references across full saved report, pages and resources; "
+            "reference_scope": "Exact string references across full saved report, pages "
+                               "and resources; "
                                "unclassified references are conservative, not proven applications. "
                                "No runtime inheritance or external consumers are inferred."}
 
@@ -103,7 +106,8 @@ class Filters:
         return {"report_id": self.studio.config.report_id, "report_version": config["version"],
                 **filter_inventory(config, sources)}
 
-    async def rename(self, changes: list[FilterRename], expected: str, *, dry_run: bool = True) -> dict:
+    async def rename(self, changes: list[FilterRename], expected: str, *,
+                     dry_run: bool = True) -> dict:
         ids = [change.filter_id for change in changes]
         if not 1 <= len(ids) <= 100 or len(set(ids)) != len(ids):
             raise StudioError("INVALID_BATCH", "Provide 1-100 distinct saved filter IDs")
@@ -122,7 +126,8 @@ class Filters:
                     entry["value"]["name"] = names[entry["key"]]
             plan = {"changes": [{"filter_id": change.filter_id,
                                 "before": known[change.filter_id]["definition"].get("name"),
-                                "after": change.name, "references": known[change.filter_id]["references"]}
+                                "after": change.name,
+                                "references": known[change.filter_id]["references"]}
                                for change in changes], "atomic_scope": "report_resources"}
             if dry_run:
                 return {"status": "planned", **plan}
@@ -130,7 +135,8 @@ class Filters:
 
     async def delete(self, filter_ids: list[str], expected: str, *, dry_run: bool = True) -> dict:
         if (not 1 <= len(filter_ids) <= 100 or len(set(filter_ids)) != len(filter_ids)
-                or any(not isinstance(filter_id, str) or not filter_id for filter_id in filter_ids)):
+                or any(not isinstance(filter_id, str) or not filter_id
+                       for filter_id in filter_ids)):
             raise StudioError("INVALID_BATCH", "Provide 1-100 distinct saved filter IDs")
         async with self.studio.mutation_lock():
             before = (await self.studio.report())["reportConfig"]
@@ -142,22 +148,26 @@ class Filters:
                 raise StudioError("NOT_FOUND", "Saved filter ID not found in this report")
             if any(known[filter_id]["references"] for filter_id in filter_ids):
                 raise StudioError(
-                    "FILTER_IN_USE", "Saved filter has references; inspect filters_list before detaching"
+                    "FILTER_IN_USE",
+                    "Saved filter has references; inspect filters_list before detaching"
                 )
             target = report_content(before)
             selected = set(filter_ids)
             target["resource"]["filter"]["entry"] = [
-                entry for entry in target["resource"]["filter"]["entry"] if entry["key"] not in selected
+                entry for entry in target["resource"]["filter"]["entry"]
+                if entry["key"] not in selected
             ]
             plan = {"deleted_filter_ids": filter_ids,
-                    "deleted_definitions": [known[filter_id]["definition"] for filter_id in filter_ids],
+                    "deleted_definitions": [known[filter_id]["definition"]
+                                            for filter_id in filter_ids],
                     "atomic_scope": "report_resources",
                     "reference_scope": inventory["reference_scope"]}
             if dry_run:
                 return {"status": "planned", **plan}
             return {**await ReportResources(self.studio).write(before, target), **plan}
 
-    async def create(self, filters: list[NewFilter], expected: str, *, dry_run: bool = True) -> dict:
+    async def create(self, filters: list[NewFilter], expected: str, *,
+                     dry_run: bool = True) -> dict:
         if not 1 <= len(filters) <= 100:
             raise StudioError("INVALID_BATCH", "Provide 1-100 saved filters")
         async with self.studio.mutation_lock():
@@ -166,13 +176,17 @@ class Filters:
             if inventory["report_content_fingerprint"] != expected:
                 raise StudioError("VERSION_CONFLICT", "Report resources/content changed")
             target = report_content(before)
-            entries = target.setdefault("resource", {}).setdefault("filter", {}).setdefault("entry", [])
+            entries = target.setdefault("resource", {}).setdefault("filter", {}).setdefault("entry",
+                                                                                            [])
             existing_ids = {entry["key"] for entry in entries}
             created, sources = [], {}
             for spec in filters:
-                validation = await FilterConditions(self.studio).validate(spec.datasource_id, spec.tree)
+                validation = await FilterConditions(self.studio).validate(spec.datasource_id,
+                                                                          spec.tree)
                 if not validation["valid"]:
-                    raise StudioError("INVALID_FILTER", "Filter/formula failed validation; use filter_validate for details")
+                    raise StudioError("INVALID_FILTER",
+                                      "Filter/formula failed validation; "
+                                      "use filter_validate for details")
                 token = validation["source_fingerprint"]
                 if spec.datasource_id in sources and sources[spec.datasource_id] != token:
                     raise StudioError("VERSION_CONFLICT", "Datasource changed within filter batch")
@@ -180,15 +194,18 @@ class Filters:
                 while (filter_id := "filter" + uuid.uuid4().hex[:20]) in existing_ids:
                     pass
                 existing_ids.add(filter_id)
-                entry = {"key": filter_id, "value": {"name": spec.name, "datasourceId": spec.datasource_id,
+                entry = {"key": filter_id,
+                         "value": {"name": spec.name, "datasourceId": spec.datasource_id,
                          "filterDefinition": validation["definition"], "version": 3}}
                 created.append(entry)
                 entries.append(entry)
             for source_id, token in sources.items():
                 if fingerprint(await self.studio.datasource(source_id)) != token:
-                    raise StudioError("VERSION_CONFLICT", "Datasource changed before filter creation")
+                    raise StudioError("VERSION_CONFLICT",
+                                      "Datasource changed before filter creation")
             plan = {"created_filters": created, "created_filter_ids": [e["key"] for e in created],
-                    "atomic_scope": "report_resources", "source_guard": "Preflight, not cross-entity CAS"}
+                    "atomic_scope": "report_resources",
+                    "source_guard": "Preflight, not cross-entity CAS"}
             if dry_run:
                 return {"status": "planned", **plan}
             return {**await ReportResources(self.studio).write(before, target), **plan}
@@ -218,7 +235,8 @@ class Filters:
                 validation = await FilterConditions(self.studio).validate(source_id, change.tree)
                 if not validation["valid"]:
                     raise StudioError(
-                        "INVALID_FILTER", "Filter/formula failed validation; use filter_validate for details"
+                        "INVALID_FILTER",
+                        "Filter/formula failed validation; use filter_validate for details"
                     )
                 token = validation["source_fingerprint"]
                 if source_id in sources and sources[source_id] != token:
@@ -236,8 +254,10 @@ class Filters:
                     raise StudioError("VERSION_CONFLICT", "Datasource changed before filter update")
             plan = {"changes": plans, "atomic_scope": "report_resources",
                     "source_guard": "Preflight, not cross-entity CAS",
-                    "consumer_scope": "Existing bindings preserved; changed conditions affect their consumers. "
-                                      "Per-consumer query behavior is not inferred from source validation."}
+                    "consumer_scope": "Existing bindings preserved; changed conditions affect "
+                                      "their consumers. "
+                                      "Per-consumer query behavior is not inferred "
+                                      "from source validation."}
             if dry_run:
                 return {"status": "planned", **plan}
             return {**await ReportResources(self.studio).write(before, target), **plan}

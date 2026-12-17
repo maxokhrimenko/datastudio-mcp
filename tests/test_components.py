@@ -3,6 +3,7 @@ import copy
 
 import pytest
 from pydantic import ValidationError
+from test_service import Session
 
 from datastudio_mcp.browser import StudioError
 from datastudio_mcp.components import (
@@ -13,7 +14,6 @@ from datastudio_mcp.components import (
 )
 from datastudio_mcp.document import fingerprint
 from datastudio_mcp.service import Studio
-from test_service import Session
 
 
 class GeometrySession(Session):
@@ -409,9 +409,11 @@ def test_insert_space_with_negative_height_removes_space_but_never_overlaps(tmp_
         with pytest.raises(StudioError) as caught:  # cd-test ends at 90: up to 80 overlaps
             await components.insert_space("p_test", 300, -220, fingerprint(page), dry_run=True)
         assert caught.value.code == "OVERLAP"
-        result = await components.insert_space("p_test", 300, -200, fingerprint(page), dry_run=False)
+        result = await components.insert_space("p_test", 300, -200, fingerprint(page),
+                                               dry_run=False)
         assert result["status"] == "verified"
-        assert session.page["componentConfig"][1]["attributeConfig"]["componentAttribute"]["top"] == 100
+        assert (session.page["componentConfig"][1]["attributeConfig"]["componentAttribute"]["top"]
+                == 100)
         assert session.page["attributeConfig"]["pageAttribute"]["height"] == 800
 
     asyncio.run(scenario())
@@ -431,7 +433,8 @@ def test_insert_space_moves_a_line_by_its_end_points(tmp_path):
         components = Components(Studio(BrowserAdapter(session)))
         result = await components.insert_space("p_test", 100, 40, fingerprint(page), dry_run=False)
         assert result["moved_component_ids"] == [line["componentId"]]
-        moved = next(c for c in session.page["componentConfig"] if c["componentId"] == line["componentId"])
+        moved = next(c for c in session.page["componentConfig"] if c["componentId"]
+                     == line["componentId"])
         ends = moved["propertyConfig"]["componentProperty"]["arrowProperty"]["terminals"]
         assert ends["start"]["top"] == ends["end"]["top"] == 540
 

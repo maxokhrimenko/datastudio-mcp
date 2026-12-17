@@ -21,7 +21,9 @@ def test_creation_formula_and_label_requests_require_validated_columns():
     assert caught.value.code == "UNVALIDATED_FORMULA"
     request = creation_requests([spec], {("0", "SUM(t0.revenue)"): {"type": 1, "dataType": 2}})[0]
     definitions = request["field_definitions"]
-    assert definitions["dimensions"][0]["queryTimeTransformation"]["displayTransformation"]["displayName"] == "Month label"
+    assert (
+        definitions["dimensions"][0]["queryTimeTransformation"]["displayTransformation"][
+            "displayName"] == "Month label")
     metric = definitions["metrics"][0]
     data = metric["queryTimeTransformation"]["dataTransformation"]
     assert data["sourceFieldName"] == metric["name"]
@@ -46,7 +48,8 @@ def test_creation_rejects_invalid_formula_before_native_draft(tmp_path):
         with pytest.raises(StudioError) as caught:
             await Creation(Studio(Adapter(session, []))).create("p_test", [NewComponent(
                 type="simple-table", datasource_id="ds", metrics=[
-                    {"expression": "INVALID()", "aggregation": 7}])], fingerprint(session.page), dry_run=False)
+                    {"expression": "INVALID()", "aggregation": 7}])], fingerprint(session.page),
+                    dry_run=False)
         assert caught.value.code == "FORMULA_VALIDATION_FAILED"
         assert session.writes == 0
     asyncio.run(scenario())
@@ -172,9 +175,11 @@ def test_preflight_requires_source_and_metric_aggregation(tmp_path):
 
 def test_a_date_first_dimension_marks_a_time_axis():
     month = NewComponent(type="simple-linechart", datasource_id="ds",
-                         dimensions=[{"name": "month"}], metrics=[{"name": "gross", "aggregation": 6}])
+                         dimensions=[{"name": "month"}],
+                         metrics=[{"name": "gross", "aggregation": 6}])
     by_kind = NewComponent(type="simple-barchart", datasource_id="ds",
-                           dimensions=[{"name": "kind"}], metrics=[{"name": "gross", "aggregation": 6}])
+                           dimensions=[{"name": "kind"}],
+                           metrics=[{"name": "gross", "aggregation": 6}])
     fields = {"ds": {"month": {"dataType": 8}, "kind": {"dataType": 0}}}
     requests = creation_requests([month, by_kind], None, fields)
     assert [r["time_axis"] for r in requests] == [True, False]
