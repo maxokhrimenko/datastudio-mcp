@@ -297,7 +297,7 @@ _PANEL = r"""async ({reportId,kind,pageId,componentId,mode,version,search,change
     // other inputs from them through enabledBy {<dependency keys>, callback}, as the UI
     // does on click. ui holds the choices this request made.
     const ui={};
-    const uiOnly=b=>/^function\(\)\{\s*\}$/.test(Function.prototype.toString.call(b.writeToConfig));
+    const uiOnly=b=>/^\(\)=>\{\s*\}$/.test(Function.prototype.toString.call(b.writeToConfig));
     const enabledNow=(inputs,key)=>{
         const rule=inputs[key]?.enabledBy;
         if(typeof rule?.callback!=='function')return false;

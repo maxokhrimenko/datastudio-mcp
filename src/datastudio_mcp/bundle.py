@@ -48,15 +48,16 @@ RESOLVER = r"""const R=(()=>{
     // Exported bundle functions, by text their source must contain.
     const EXPORTS={
         filterValidator:['.filterDefinition','.isDummy','.version||3'],
-        formulaRequestBuilder:['_validateField','parameterOverrides:[]'],
-        formulaFieldBuilder:['_validateField'],
+        // validateFormula request: the dataset spec of a datasource (revision from cached
+        // metadata), then the field request built over it.
         formulaDatasetSpec:['parameterOverrides:[]','.getMeta(','revisionNumber'],
-        joinTypeSelector:[/this\.JoinType=|Unions and joins cannot be used together in a blend\./,
+        formulaFieldBuilder:[/name:[\w$]+\.name\+"_validateField"/],
+        joinTypeSelector:['Unions and joins cannot be used together in a blend.',
             '.unionsEnabled()'],
         blendModel:['Unknown TreeQueryBlock type, cannot create RuntimeBlend',
             'columnPruningEnabled'],
         blendValidator:['reason:134','reason:152','.conceptPairs'],
-        blendOutputSchemaBuilder:['.getDatasourceIds()','.getMeta(','_dv','sourceFieldName'],
+        blendOutputSchemaBuilder:['.getDatasourceIds()','.getMeta(','_dv${','sourceFieldName'],
         // Full new-component config (display, datasource keys, conceptDefs, behaviour).
         componentConfigBuilder:['presetConfigName','supportsArbitraryConfigs','datasourceOrViewId',
             'displayConfigVersion'],
@@ -70,20 +71,20 @@ RESOLVER = r"""const R=(()=>{
         base64Encoder:['Math.floor(','.length/3)','[64]||""'],
         // Stores theme content as the report's custom theme resource, returning its ID.
         themeStore:['updateResourceById("theme"','addResource("theme"'],
-        propertyRuleCombiner:[/\.callback(?:\.apply\(|\(\.\.\.)/,/\.subConfig|&&[\w$]+\.unshift\(/],
+        propertyRuleCombiner:['.callback(...',/&&[\w$]+\.unshift\(/],
         // Registry registration of a display type (built-in or community visualization).
         registerDisplayType:['is already registered','.definePresets()'],
         // Cached getCommunityVizRegistrationInfo load of a viz for a report (manifest,
         // consent, config); later renders and the type object read that cache.
-        vizRegistrationLoader:[/\.has\((?:b\+"\."\+|`\$\{b\}\.\$\{c\}`)\)/,
-            /\.get\((?:b\+"\."\+|`\$\{b\}\.\$\{c\}`)\)/],
+        vizRegistrationLoader:[/\.has\(`\$\{[\w$]+\}\.\$\{[\w$]+\}`\)/,
+            /\.get\(`\$\{[\w$]+\}\.\$\{[\w$]+\}`\)/],
         // Rebuilds a chart's effective sort (behavior onSort/onPreSort) from its sortData,
         // as the Sort panel does after every change; the chart sorts by the behavior.
         sortBehaviorSync:['setBehavior("onSort"','"onPreSort"'],
     };
     // Methods of live objects, by what their body does.
     const MEMBERS={
-        'schema.field':[/\.concepts\[a\]/,/hasOwnProperty|\.concepts\[a\]\|\|/],
+        'schema.field':['Object.prototype.hasOwnProperty','.concepts[a]'],
         'field.concept':['.queryTimeTransformation.isValid()'],
         'stateAction.reset':['syncBehaviorsState(!1,!0)'],
         'stateAction.apply':['.getBehavior(b)','lego-change-date-range'],
@@ -91,7 +92,7 @@ RESOLVER = r"""const R=(()=>{
     const candidates=name=>[...new Set(Object.values(window.default_datastudio||{}).filter(fn=>
         typeof fn==='function'&&matches(source(fn),EXPORTS[name])))];
     const exported=name=>single(name,candidates(name),fn=>fn);
-    const memberBy=(contract,object,needles)=>{
+    const membersBy=(object,needles)=>{
         const names=[],seen=new Set();
         for(let proto=object;proto&&proto!==Object.prototype;proto=Object.getPrototypeOf(proto))
             for(const name of Object.getOwnPropertyNames(proto)){
@@ -100,8 +101,13 @@ RESOLVER = r"""const R=(()=>{
                 const value=Object.getOwnPropertyDescriptor(proto,name).value;
                 if(typeof value==='function'&&matches(source(value),needles))names.push(name);
             }
-        return single(contract,names,name=>source(object[name]));
+        return names;
     };
+    // Aliases are one candidate: compare method bodies, not the `name(){` an ES6 method's
+    // source starts with.
+    const body=fn=>source(fn).replace(/^[\w$]+(?=\()/,'');
+    const memberBy=(contract,object,needles)=>
+        single(contract,membersBy(object,needles),name=>body(object[name]));
     const member=(contract,object)=>memberBy(contract,object,MEMBERS[contract]);
     const invoke=(contract,object,...args)=>object[member(contract,object)](...args);
     const ownKey=(contract,object,test)=>single(contract,Object.keys(object||{}).filter(key=>{
@@ -116,14 +122,14 @@ RESOLVER = r"""const R=(()=>{
         return memberBy('state.layers',state,[new RegExp(`\\{\\s*return ${escape(shape[1])
             }\\(this,a,(?!${escape(shape[2])}\\()[\\w$]+\\(this,a\\)\\)\\s*;?\\s*\\}$`)]);
     };
+    // Blend model serializer: of the methods that only pass the tree through module
+    // functions (getDatasourceIds has the same shape), the one returning the saved config.
     const serializerMember=model=>{
         const tree=escape(treeKey(model));
-        const view=source(model[memberBy('blend.serializer',model,
-            [new RegExp(`return [\\w$.]+\\(this\\.${tree}\\)\\.blockDatasource\\s*;?\\s*\\}$`)])]);
-        const serializer=capture('blend.serializer',view,
-            new RegExp(`return ([\\w$.]+)\\(this\\.${tree}\\)\\.blockDatasource`));
-        return memberBy('blend.serializer',model,[new RegExp(
-            `\\{\\s*return ${escape(serializer)}\\(this\\.${tree}\\)\\s*;?\\s*\\}$`)]);
+        return single('blend.serializer',membersBy(model,[new RegExp(
+            `^[\\w$]+\\(\\)\\{return (?:[\\w$.]+\\()+this\\.${tree}\\)+\\}$`)])
+            .filter(name=>{try{return typeof model[name]()?.blockDatasource==='object'}
+                catch{return false}}),name=>body(model[name]));
     };
     const unionsKey=selector=>capture('blend.unions',source(selector.constructor),
         /this\.([\w$]+)=[\w$.]+\.unionsEnabled\(\)/);
@@ -131,23 +137,27 @@ RESOLVER = r"""const R=(()=>{
     const formulaTrie=()=>single('formulaTrie',Object.values(window.default_datastudio||{}).filter(
         fn=>typeof fn==='function'&&['add','get','getValues','setValue','clear']
             .every(key=>typeof fn.prototype?.[key]==='function')),fn=>fn);
-    // The formula parser is private to the calculated-field editor class: the one exported
-    // class with getEditor() that keeps a suggestion trie. Its parse method (three module
-    // calls on `this`: suggestions, parse, highlight) runs on a stand-in holding the
-    // CodeMirror document (getEditor's field) and the caller's trie; the parsed tree is the
-    // value it stores. Fields it only reads for suggestions are stubbed on demand.
+    // The formula parser is private to the CodeMirror formula editor component, which the
+    // bundle does not export: it is reached as a template dependency of an exported
+    // component (the calculated-fields panel), as the one class that keeps a suggestion
+    // trie. Its parse method (three module calls on `this`: suggestions, parse, highlight)
+    // runs on a stand-in holding the CodeMirror document (the field the editor stores next
+    // to its `editor` signal) and the caller's trie; the parsed tree is the value it
+    // stores. Fields it only reads for suggestions are stubbed on demand.
     const formulaParse=(text,trie)=>{
         const fns=Object.values(window.default_datastudio||{}).filter(fn=>typeof fn==='function');
         const Trie=formulaTrie();
         const trieKey=single('formulaTrie',Object.keys(window.default_datastudio).filter(key=>
             window.default_datastudio[key]===Trie),key=>key);
         const created=new RegExp(`this\\.([\\w$]+)=new _\\.${escape(trieKey)}\\b`);
-        const Editor=single('formula.editor',fns.filter(fn=>
-            typeof fn.prototype?.getEditor==='function'&&created.test(source(fn))),fn=>fn);
-        const doc=capture('formula.editor',source(Editor.prototype.getEditor),
-            /^function\(\)\{return this\.([\w$]+)\}$/);
+        const dependencies=fns.flatMap(fn=>Object.values(fn).flatMap(def=>
+            Array.isArray(def?.dependencies)?def.dependencies:[]));
+        const Editor=single('formula.editor',dependencies.filter(fn=>
+            typeof fn==='function'&&created.test(source(fn))),fn=>fn);
+        const doc=capture('formula.editor',source(Editor),
+            /this\.([\w$]+)=([\w$]+);this\.editor\.set\(\2\)/);
         const parse=memberBy('formula.parse',Editor.prototype,
-            [/^function\(\)\{[\w$]+\(this\)(;[\w$]+\(this\)){2};?\}$/]);
+            [/^[\w$]+\(\)\{[\w$]+\(this\)(;[\w$]+\(this\)){2};?\}$/]);
         const empty={subscribe(observer){(observer?.next?.bind(observer)||observer)?.([]);
             return {unsubscribe(){}}},pipe(){return this}};
         const own={[doc]:{getDoc:()=>({isClean:()=>false,getValue:()=>text,
@@ -157,10 +167,13 @@ RESOLVER = r"""const R=(()=>{
         for(let attempt=0;attempt<8;attempt++){
             let tree=null,missing=null;
             const self=new Proxy(Object.create(Editor.prototype),{
-                get:(target,key)=>key in own?own[key]
-                    :typeof target[key]==='function'?target[key]:(missing=key,undefined),
+                // Only a field read right before the TypeError is the one to stub: a flag
+                // read earlier (falsy when absent) must stay absent.
+                get:(target,key)=>key in own?(missing=null,own[key])
+                    :typeof target[key]==='function'?(missing=null,target[key])
+                    :(missing=key,undefined),
                 set:(target,key,value)=>{own[key]=value;
-                    if(typeof value?.getChildren==='function'
+                    if(typeof value?.getPosition==='function'
                        &&typeof value?.getBackEndTextFormula==='function')tree=value;
                     return true}});
             try{self[parse]()}catch(error){
@@ -173,13 +186,16 @@ RESOLVER = r"""const R=(()=>{
         }
         return fail('formula.parse','the editor needs fields the stand-in lacks');
     };
+    // Child nodes of a formula tree node: the constructor's `children` list, which the
+    // node's own (minified) child accessor returns.
+    const formulaChildren=node=>(node?.children||[]).filter(Boolean);
     // Method listing a formula leaf's highlighted tokens, calibrated on a keyword
     // leaf of a reference formula; every leaf class shares that method name.
     const formulaTokensKey=()=>{
         const stack=[formulaParse('CASE WHEN TRUE THEN 1 END',new (formulaTrie())())];
         while(stack.length){
             const node=stack.pop();
-            const children=node?.getChildren?.()||[];
+            const children=formulaChildren(node);
             if(!children.length&&node?.getBackEndTextFormula?.()==='END')
                 return memberBy('formula.tokens',node,['position:this.getPosition()']);
             stack.push(...children);
@@ -223,33 +239,27 @@ RESOLVER = r"""const R=(()=>{
         Object.values(value).some(type=>typeof type?.getPresetConfigNames==='function'))];
     // Community visualization services (Angular root): the registration cache the
     // loader fills, and the factory building a viz's display type object from it.
+    // The registration cache is the factory's own service whose class stamps a cache
+    // version (Date.now()) over a Map.
     const vizRegistry=injector=>{
-        const legacy=Object.values(window.default_datastudio||{}).filter(fn=>
-            typeof fn==='function'&&['mutate','getStyleConfig']
-                .every(key=>typeof fn.prototype?.[key]==='function'));
-        if(legacy.length)return rootService('vizRegistry',injector,fn=>
-            ['mutate','getStyleConfig'].every(key=>typeof fn.prototype?.[key]==='function'));
         const factory=vizTypeFactory(injector);
         return factory[ownKey('vizRegistry',factory,value=>
             value&&typeof value==='object'&&
-            source(value.constructor).includes('Date.now().toString()')&&
-            source(value.constructor).includes('new Map'))];
+            ['Date.now().toString()','new Map']
+                .every(text=>source(value.constructor).includes(text)))];
     };
     const vizTypeFactory=injector=>rootService('vizTypeFactory',injector,fn=>
         source(fn).includes('this.themeService=a')&&
         /return new [\w$]+\(this\.themeService,/.test(source(fn.prototype?.get)));
-    // The editor's default theme content (what a generated theme is laid over): the one
-    // exported plain object carrying every theme color slot (narrowed to the classic
-    // white Roboto theme when multiple built-in themes are exported).
-    const defaultTheme=()=>{
-        const all=Object.values(window.default_datastudio||{})
-            .filter(value=>value&&typeof value==='object'&&!Array.isArray(value)&&
-                ['themeTextboxVisitedHyperLinkFillColor','themeSeriesColor','themePaletteColors',
-                    'themeFillColor'].every(key=>Object.hasOwn(value,key)));
-        const narrowed=all.length>1?all.filter(value=>
-            value.themeFontFamily==='Roboto'&&value.themeFillColor?.color==='#FFFFFF'):all;
-        return single('defaultTheme',narrowed.length?narrowed:all,value=>value);
-    };
+    // The editor's default theme content (what a generated theme is laid over): among the
+    // exported built-in themes (plain objects carrying every theme color slot), the classic
+    // white Roboto one.
+    const defaultTheme=()=>single('defaultTheme',Object.values(window.default_datastudio||{})
+        .filter(value=>value&&typeof value==='object'&&!Array.isArray(value)&&
+            ['themeTextboxVisitedHyperLinkFillColor','themeSeriesColor','themePaletteColors',
+                'themeFillColor'].every(key=>Object.hasOwn(value,key))&&
+            value.themeFontFamily==='Roboto'&&value.themeFillColor?.color==='#FFFFFF'),
+        value=>value);
     return {
         EXPORTS,MEMBERS,componentProvider,panelService,componentCreator,typeDictionary,
         defaultTheme,vizRegistry,vizTypeFactory,
@@ -257,7 +267,7 @@ RESOLVER = r"""const R=(()=>{
         // attribute, behavior, conceptDefs}. spec: {datasourceId,displayType,presetConfigName,geo}.
         componentConfig:(roots,spec)=>exported('componentConfigBuilder')(componentProvider(roots),spec),
         candidates,exported,member,layersMember,serializerMember,unionsKey,treeKey,
-        formulaTrie,formulaTokensKey,formulaParse,
+        formulaTrie,formulaTokensKey,formulaParse,formulaChildren,
         schemaField:(schema,name)=>invoke('schema.field',schema,name),
         // Concept type code of a field model (0 text, 1 number, 3 boolean, 6 date):
         // the getter its own isBoolean() compares with 3.
@@ -267,20 +277,16 @@ RESOLVER = r"""const R=(()=>{
         conceptOf:value=>typeof value?.getQueryTimeTransformation==='function'
             ?invoke('field.concept',value)
             :value?.queryTimeTransformation?structuredClone(value):value?.proto||null,
-        // First argument of the formula request builder: the holder whose cached
-        // metadata it reads, answering "none" so revision 0 is requested.
+        // First argument of the dataset spec builder: the holder whose cached metadata it
+        // reads, answering "none" so revision 0 is requested.
         formulaMetadataKey:builder=>capture('formula.metadata',source(builder),
             /\ba\.([\w$]+)\.getMeta\(/),
-        formulaBuilderContext:builder=>({[R.formulaMetadataKey(builder)]:{getMeta:()=>null}}),
-        // Build a validateFormula dataRequest using either the legacy single builder
-        // or the split dataset-spec + field-request helpers.
+        // validateFormula dataRequest for an expression over one datasource, built the way
+        // the calculated-field editor builds it.
         buildFormulaRequest:(expression,datasourceId)=>{
-            const legacy=candidates('formulaRequestBuilder');
-            if(legacy.length===1)
-                return legacy[0](R.formulaBuilderContext(legacy[0]),expression,datasourceId);
             const specFn=exported('formulaDatasetSpec');
             const fieldFn=exported('formulaFieldBuilder');
-            const spec=specFn(R.formulaBuilderContext(specFn),datasourceId);
+            const spec=specFn({[R.formulaMetadataKey(specFn)]:{getMeta:()=>null}},datasourceId);
             const datasetKey=ownKey('formulaDatasetSpec',spec,value=>Array.isArray(value));
             return fieldFn({formula:expression,namespace:'t0',name:'calc_validate',
                 [datasetKey]:spec[datasetKey],blend:spec.blend,requestContext:{}});
@@ -296,27 +302,39 @@ RESOLVER = r"""const R=(()=>{
         // Property-rule fields, read from the native combiner: which fields list the
         // callback arguments and which flag prepends the context object.
         ruleShape:()=>{
+            // The callback receives the spread of one list (`v=q.map(...)`), and a flag on
+            // the rule (`k.uc&&v.unshift(...)`) prepends the context object.
             const text=source(exported('propertyRuleCombiner'));
-            if(text.includes('.subConfig')){
-                const args=capture('rule.arguments',text,
-                    /[,=][\w$]+=[\w$]+\.([\w$]+)\.map\(function/);
-                const list=capture('rule.arguments',text,
-                    new RegExp(`\\.${escape(args)}=\\[\\]\\.concat\\(([^;]*?)\\);`));
-                return {arguments:[...list.matchAll(/subConfig\.([\w$]+)/g)].map(match=>match[1]),
-                    context:capture('rule.context',text,/subConfig\.([\w$]+)&&[\w$]+\.unshift\(/)};
-            }
-            const arr=capture('rule.arguments',text,/=([\w$]+)\.map\(/);
-            const list=capture('rule.arguments',text,
-                new RegExp(`\\b${escape(arr)}=\\[([^;]*?)\\](?:,|;)`));
-            const ctx=/([\w$]+)\.([\w$]+)&&[\w$]+\.unshift\(/.exec(text)
+            const list=capture('rule.arguments',text,new RegExp(`(?<![\\w$])${
+                escape(capture('rule.arguments',text,/=([\w$]+)\.map\(/))}=\\[([^;]*?)\\][,;]`));
+            const [,rule,context]=/([\w$]+)\.([\w$]+)&&[\w$]+\.unshift\(/.exec(text)
                 ||fail('rule.context','context flag not found');
-            return {arguments:[...list.matchAll(new RegExp(`\\b${escape(ctx[1])}\\.([\\w$]+)`,'g'))]
-                    .map(match=>match[1]),
-                context:ctx[2]};
+            const member=new RegExp(`(?<![\\w$])${escape(rule)}\\.([\\w$]+)`,'g');
+            return {arguments:[...list.matchAll(member)].map(match=>match[1]),context};
         },
         blendTree:model=>model[treeKey(model)],
         serializeBlend:model=>model[serializerMember(model)](),
         unionsEnabled:selector=>selector[unionsKey(selector)],
+        // Join type enum of a join selector, name -> runtime code, read from the enum's
+        // reverse entries (its forward keys are minified).
+        joinTypes:selector=>{
+            const type=selector[ownKey('blend.joinTypes',selector,value=>
+                value&&typeof value==='object'&&Object.values(value).includes('INNER_JOIN'))];
+            return Object.fromEntries(Object.entries(type).filter(([code])=>/^[0-9]+$/.test(code))
+                .map(([code,name])=>[name,Number(code)]));
+        },
+        // Native filter condition catalog: code -> label and the field data types it
+        // applies to (the one array member of each entry; its key is minified).
+        filterConditions:()=>{
+            const catalog=single('filter.conditions',Object.values(window.default_datastudio||{})
+                .filter(value=>{try{return value&&typeof value==='object'&&
+                    ['T','F','IN','BT','ANY','RM','IBL']
+                        .every(code=>typeof value[code]?.label==='string')}
+                    catch{return false}}),value=>value);
+            const types=ownKey('filter.conditions',catalog.IN,Array.isArray);
+            return Object.entries(catalog).map(([code,entry])=>
+                ({code,label:entry.label,dataTypes:[...entry[types]]}));
+        },
     };
 })();"""
 
@@ -338,22 +356,16 @@ CONTRACTS = """() => {
         try{results.push({contract,status:'ok',resolved:resolve()})}
         catch(error){results.push({contract,status:'changed',detail:String(error?.message||error)})}
     };
-    for(const name of Object.keys(R.EXPORTS)){
-        if(name==='formulaRequestBuilder'&&R.candidates('formulaRequestBuilder').length===0
-            &&R.candidates('formulaFieldBuilder').length===1
-            &&R.candidates('formulaDatasetSpec').length===1)continue;
-        if((name==='formulaFieldBuilder'||name==='formulaDatasetSpec')
-            &&R.candidates('formulaRequestBuilder').length===1)continue;
+    for(const name of Object.keys(R.EXPORTS))
         check('export.'+name,true,()=>{R.exported(name);return 'unique'});
-    }
     const service=name=>i.has(name)?i.get(name):null;
     const actions=service('stateActionService');
     check('stateAction.reset',actions,()=>R.member('stateAction.reset',actions));
     check('stateAction.apply',actions,()=>R.member('stateAction.apply',actions));
     const blendSchema=service('blendSchemaService');
     check('service.metadata',blendSchema,()=>R.metadataKey(blendSchema));
-    check('formula.metadata',true,()=>R.formulaMetadataKey(
-        R.candidates('formulaRequestBuilder')[0]||R.exported('formulaDatasetSpec')));
+    check('formula.metadata',true,()=>R.formulaMetadataKey(R.exported('formulaDatasetSpec')));
+    check('filter.conditions',true,()=>`${R.filterConditions().length} conditions`);
     check('rule.shape',true,()=>R.ruleShape());
     check('formula.parse',true,()=>{R.formulaParse('1',new (R.formulaTrie())());return 'unique'});
     check('formula.tokens',true,()=>R.formulaTokensKey());
@@ -369,6 +381,8 @@ CONTRACTS = """() => {
         ()=>{R.componentProvider([firstPage,report]);return 'unique'});
     const Selector=R.candidates('joinTypeSelector')[0];
     check('blend.unions',Selector,()=>R.unionsKey(new Selector(null)));
+    check('blend.joinTypes',Selector,
+        ()=>`${Object.keys(R.joinTypes(new Selector(null))).length} types`);
     const components=report.getPages().flatMap(page=>page.getComponents());
     const bound=components.find(c=>
         c.isReady$?.value===true&&c.getDisplayTypeObj?.().getNeedData?.());

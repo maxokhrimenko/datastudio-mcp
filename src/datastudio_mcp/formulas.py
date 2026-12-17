@@ -250,9 +250,9 @@ class Formulas:
                 while(stack.length){
                     const node=stack.pop();if(!node)continue;
                     if(++count>100000)return {error:'FORMULA_AST_LIMIT'};
-                    if(typeof node.getChildren!=='function')
+                    if(typeof node.getPosition!=='function')
                         return {error:'FORMULA_AST_CONTRACT_CHANGED'};
-                    const children=node.getChildren();
+                    const children=R.formulaChildren(node);
                     if(node.suggestion){
                         const name=node.suggestion.name;
                         if(!Object.hasOwn(identifiers,name))
@@ -333,10 +333,7 @@ class Formulas:
                     native_script("""({datasourceId,expression}) => {
                     // The native builder's no-cached-metadata fallback is revision 0.
                     // Blends require an actual blend wrapper and are separate scope.
-                    let dataRequest;
-                    try{dataRequest=R.buildFormulaRequest(expression,datasourceId);}
-                    catch{return {error:'FORMULA_BUILDER_CONTRACT_CHANGED'};}
-                    return {dataRequest,
+                    return {dataRequest:R.buildFormulaRequest(expression,datasourceId),
                         detectDatatype:true,allowAutoDetectInFormula:false};
                 }"""),
                     {"datasourceId": datasource_id, "expression": expression},

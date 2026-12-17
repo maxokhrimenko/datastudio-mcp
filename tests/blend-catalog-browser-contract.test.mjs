@@ -4,11 +4,13 @@ import {load} from './native.mjs';
 const catalog=load('blends.py','_JOIN_TYPES');
 
 function run(mode='valid'){
+  // The enum's forward keys are minified; names live only in its reverse (code -> name) entries.
   const types={1:'INNER_JOIN',2:'FULL_OUTER_JOIN',3:'LEFT_OUTER_JOIN',4:'RIGHT_OUTER_JOIN',101:'CROSS_JOIN',5:'UNION'};
-  for(const [code,name] of Object.entries(types))types[name]=Number(code);
-  if(mode==='malformed')types.INNER_JOIN=undefined;
+  Object.assign(types,{mgb:1,fgb:2,Ngb:3,Bhb:4,nia:101,Thb:5});
+  if(mode==='malformed')delete types[101];
   const flags={unionsEnabled:()=>mode==='union'};
-  function Selector(){this.JoinType=types;this.dic=flags.unionsEnabled();}
+  const Selector=class{constructor(a){this.QF=types;this.dic=flags.unionsEnabled();
+    this.Z9="Unions and joins cannot be used together in a blend."}};
   const ns=mode==='absent'?{}:{Selector};
   // A second function with the same text is a real ambiguity; one function exported twice is not.
   if(mode==='ambiguous')ns.Duplicate=Function(`return (${Selector})`)();

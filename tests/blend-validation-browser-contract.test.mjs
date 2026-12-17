@@ -13,11 +13,15 @@ function run(mode='valid'){
     this.Fc={queries:[{datasourceId:'ds',concepts:[{queryTimeTransformation:{dataTransformation:{sourceFieldName:'field'}}}]}],joins:[],raw};
     raw.opaque=8;
   }
-  // Native shape: a view method reveals the serializer, an alias method returns it.
-  const serialize=tree=>tree.raw;void serialize;
-  Model.prototype.zfa=function(){return serialize(this.Fc).blockDatasource};
-  Model.prototype.zg=function(){return serialize(this.Fc)};
-  Model.prototype.oe=function(){return serialize(this.Fc)};
+  // Native shape: the serializer and its alias pass the tree through module functions,
+  // as getDatasourceIds does; only the serializer returns the saved config.
+  const serialize=tree=>tree.raw,wrap=value=>value,ids=tree=>tree.queries.map(q=>q.datasourceId);
+  void serialize,wrap,ids;
+  Object.assign(Model.prototype,{
+    getDatasourceIds(){return ids(this.Fc)},
+    zg(){return wrap(serialize(this.Fc))},
+    oe(){return wrap(serialize(this.Fc))},
+  });
   function validator(){
     const marker='reason:134 reason:152 .conceptPairs';void marker;
     return mode==='invalid'?[{reason:73,index:0,part:0}]:[];
@@ -25,7 +29,7 @@ function run(mode='valid'){
   const report={getId:()=>mode==='wrong-report'?'other':'r',getVersion:()=>mode==='stale-version'?'2':'1',
     isChanged:mode==='dirty'?{data:true}:{},getResourceById:()=>mode==='stale-resource'?{}:definition};
   function builder(service,model){
-    const marker='.getDatasourceIds() .getMeta( "_dv" sourceFieldName';void marker;
+    const marker='.getDatasourceIds() .getMeta( `${c}_dv${k}` sourceFieldName';void marker;
     model.zg().blockDatasource.datasourceBlock={fields:[{field:{name:'new_dv0'}}]};
   }
   const schema={isDummy:()=>mode==='dummy-schema',...schemaOf(()=>mode==='missing-field'?null:{})};
