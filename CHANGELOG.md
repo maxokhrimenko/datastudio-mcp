@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Update native bundle contract matchers in `bundle.py` and `formulas.py` for Google's
+  ES6+ Closure bundle output (`schema.field`, `joinTypeSelector`, `blendOutputSchemaBuilder`,
+  `propertyRuleCombiner` / `rule.shape`, `vizRegistrationLoader`, `vizRegistry`,
+  `defaultTheme`, and the split `formulaDatasetSpec` + `formulaFieldBuilder` request builder).
+
 ## 0.6.16 - 2026-12-04
 
 - `page_screenshot` captures pages hidden from viewers, including pages in hidden

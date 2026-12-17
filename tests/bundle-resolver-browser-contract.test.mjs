@@ -80,3 +80,45 @@ test('one function exported twice is one candidate; equal text under two objects
     copy:Function(`return (${live.exports.combiner})`)()}};
   try{assert.throws(()=>R.ruleShape(),/2 candidates/)}finally{delete globalThis.window}
 });
+
+test('resolves ES6+ Closure output shapes (hasOwnProperty, template literals, spread rules)',()=>{
+  const schema={
+    Va:Function('a',
+      'if(this.isDummy()||typeof a!=="string"||!a)return null;'
+      +'var b=Object.prototype.hasOwnProperty,c,d=(c=b.call(this.te.concepts,a)?this.te.concepts[a]:void 0)!=null?c:null;'
+      +'return {name:a,found:d}'),
+  };
+  const Selector=Function('flags',
+    'return class{constructor(a){this.QF={};this.Abc=flags.unionsEnabled();'
+    +'this.Z9="Unions and joins cannot be used together in a blend."}}')({unionsEnabled:()=>true});
+  const combiner=Function('a,b',
+    'var e=new Map,f=[];for(let k of a){'
+    +'let n,p,q=[...((n=k.Ja)!=null?n:[]),...((p=k.tv)!=null?p:[])];'
+    +'f.push((...u)=>{var v=q.map(w=>u[e.get(w)+1]);k.uc&&v.unshift(u[0]);return k.callback(...v)});}');
+  const vizLoader=Function('a,b,c',
+    'return a.da.has(`${b}.${c}`)?a.da.get(`${b}.${c}`):null');
+  const blendOut=Function('a,b',
+    'var d=b.getDatasourceIds(),h=a.ld.getMeta(d[0]),s=`${c}_dv${k}`,x=b.sourceFieldName;return [h,s,x]');
+  const defaultWhite={themeTextboxVisitedHyperLinkFillColor:{},themeSeriesColor:[],
+    themePaletteColors:[],themeFillColor:{color:'#FFFFFF'},themeFontFamily:'Roboto'};
+  const extraDark={themeTextboxVisitedHyperLinkFillColor:{},themeSeriesColor:[],
+    themePaletteColors:[],themeFillColor:{color:'#000000'},themeFontFamily:'Google Sans Flex'};
+  const specFn=Function('a,b',
+    'var e=a.ld.getMeta(b);return {blend:void 0,bJ:[{datasourceId:b,revisionNumber:e?"1":"0",parameterOverrides:[]}]}');
+  const fieldFn=Function('a','return Object.assign({},a,{name:a.name+"_validateField"})');
+  globalThis.window={default_datastudio:{
+    Selector,combiner,vizLoader,blendOut,defaultWhite,extraDark,specFn,fieldFn,
+  }};
+  try{
+    assert.deepEqual(R.schemaField(schema,'revenue'),{name:'revenue',found:null});
+    assert.equal(R.unionsKey(new Selector()),'Abc');
+    assert.deepEqual(R.ruleShape(),{arguments:['Ja','tv'],context:'uc'});
+    assert.equal(R.exported('vizRegistrationLoader'),vizLoader);
+    assert.equal(R.exported('blendOutputSchemaBuilder'),blendOut);
+    assert.equal(R.defaultTheme(),defaultWhite);
+    const req=R.buildFormulaRequest('1 + 1','ds-example');
+    assert.equal(req.name,'calc_validate_validateField');
+    assert.equal(req.bJ[0].datasourceId,'ds-example');
+    assert.equal(req.bJ[0].revisionNumber,'0');
+  }finally{delete globalThis.window}
+});

@@ -49,11 +49,14 @@ RESOLVER = r"""const R=(()=>{
     const EXPORTS={
         filterValidator:['.filterDefinition','.isDummy','.version||3'],
         formulaRequestBuilder:['_validateField','parameterOverrides:[]'],
-        joinTypeSelector:['this.JoinType=','.unionsEnabled()'],
+        formulaFieldBuilder:['_validateField'],
+        formulaDatasetSpec:['parameterOverrides:[]','.getMeta(','revisionNumber'],
+        joinTypeSelector:[/this\.JoinType=|Unions and joins cannot be used together in a blend\./,
+            '.unionsEnabled()'],
         blendModel:['Unknown TreeQueryBlock type, cannot create RuntimeBlend',
             'columnPruningEnabled'],
         blendValidator:['reason:134','reason:152','.conceptPairs'],
-        blendOutputSchemaBuilder:['.getDatasourceIds()','.getMeta(','"_dv"','sourceFieldName'],
+        blendOutputSchemaBuilder:['.getDatasourceIds()','.getMeta(','_dv','sourceFieldName'],
         // Full new-component config (display, datasource keys, conceptDefs, behaviour).
         componentConfigBuilder:['presetConfigName','supportsArbitraryConfigs','datasourceOrViewId',
             'displayConfigVersion'],
@@ -67,19 +70,20 @@ RESOLVER = r"""const R=(()=>{
         base64Encoder:['Math.floor(','.length/3)','[64]||""'],
         // Stores theme content as the report's custom theme resource, returning its ID.
         themeStore:['updateResourceById("theme"','addResource("theme"'],
-        propertyRuleCombiner:['.callback.apply(','.subConfig'],
+        propertyRuleCombiner:[/\.callback(?:\.apply\(|\(\.\.\.)/,/\.subConfig|&&[\w$]+\.unshift\(/],
         // Registry registration of a display type (built-in or community visualization).
         registerDisplayType:['is already registered','.definePresets()'],
         // Cached getCommunityVizRegistrationInfo load of a viz for a report (manifest,
         // consent, config); later renders and the type object read that cache.
-        vizRegistrationLoader:['.has(b+"."+c)','.get(b+"."+c)'],
+        vizRegistrationLoader:[/\.has\((?:b\+"\."\+|`\$\{b\}\.\$\{c\}`)\)/,
+            /\.get\((?:b\+"\."\+|`\$\{b\}\.\$\{c\}`)\)/],
         // Rebuilds a chart's effective sort (behavior onSort/onPreSort) from its sortData,
         // as the Sort panel does after every change; the chart sorts by the behavior.
         sortBehaviorSync:['setBehavior("onSort"','"onPreSort"'],
     };
     // Methods of live objects, by what their body does.
     const MEMBERS={
-        'schema.field':['.concepts[a]||'],
+        'schema.field':[/\.concepts\[a\]/,/hasOwnProperty|\.concepts\[a\]\|\|/],
         'field.concept':['.queryTimeTransformation.isValid()'],
         'stateAction.reset':['syncBehaviorsState(!1,!0)'],
         'stateAction.apply':['.getBehavior(b)','lego-change-date-range'],
@@ -219,17 +223,33 @@ RESOLVER = r"""const R=(()=>{
         Object.values(value).some(type=>typeof type?.getPresetConfigNames==='function'))];
     // Community visualization services (Angular root): the registration cache the
     // loader fills, and the factory building a viz's display type object from it.
-    const vizRegistry=injector=>rootService('vizRegistry',injector,fn=>
-        ['mutate','getStyleConfig'].every(key=>typeof fn.prototype?.[key]==='function'));
+    const vizRegistry=injector=>{
+        const legacy=Object.values(window.default_datastudio||{}).filter(fn=>
+            typeof fn==='function'&&['mutate','getStyleConfig']
+                .every(key=>typeof fn.prototype?.[key]==='function'));
+        if(legacy.length)return rootService('vizRegistry',injector,fn=>
+            ['mutate','getStyleConfig'].every(key=>typeof fn.prototype?.[key]==='function'));
+        const factory=vizTypeFactory(injector);
+        return factory[ownKey('vizRegistry',factory,value=>
+            value&&typeof value==='object'&&
+            source(value.constructor).includes('Date.now().toString()')&&
+            source(value.constructor).includes('new Map'))];
+    };
     const vizTypeFactory=injector=>rootService('vizTypeFactory',injector,fn=>
         source(fn).includes('this.themeService=a')&&
         /return new [\w$]+\(this\.themeService,/.test(source(fn.prototype?.get)));
     // The editor's default theme content (what a generated theme is laid over): the one
-    // exported plain object carrying every theme color slot.
-    const defaultTheme=()=>single('defaultTheme',Object.values(window.default_datastudio||{})
-        .filter(value=>value&&typeof value==='object'&&!Array.isArray(value)&&
-            ['themeTextboxVisitedHyperLinkFillColor','themeSeriesColor','themePaletteColors',
-                'themeFillColor'].every(key=>Object.hasOwn(value,key))),value=>value);
+    // exported plain object carrying every theme color slot (narrowed to the classic
+    // white Roboto theme when multiple built-in themes are exported).
+    const defaultTheme=()=>{
+        const all=Object.values(window.default_datastudio||{})
+            .filter(value=>value&&typeof value==='object'&&!Array.isArray(value)&&
+                ['themeTextboxVisitedHyperLinkFillColor','themeSeriesColor','themePaletteColors',
+                    'themeFillColor'].every(key=>Object.hasOwn(value,key)));
+        const narrowed=all.length>1?all.filter(value=>
+            value.themeFontFamily==='Roboto'&&value.themeFillColor?.color==='#FFFFFF'):all;
+        return single('defaultTheme',narrowed.length?narrowed:all,value=>value);
+    };
     return {
         EXPORTS,MEMBERS,componentProvider,panelService,componentCreator,typeDictionary,
         defaultTheme,vizRegistry,vizTypeFactory,
@@ -252,6 +272,19 @@ RESOLVER = r"""const R=(()=>{
         formulaMetadataKey:builder=>capture('formula.metadata',source(builder),
             /\ba\.([\w$]+)\.getMeta\(/),
         formulaBuilderContext:builder=>({[R.formulaMetadataKey(builder)]:{getMeta:()=>null}}),
+        // Build a validateFormula dataRequest using either the legacy single builder
+        // or the split dataset-spec + field-request helpers.
+        buildFormulaRequest:(expression,datasourceId)=>{
+            const legacy=candidates('formulaRequestBuilder');
+            if(legacy.length===1)
+                return legacy[0](R.formulaBuilderContext(legacy[0]),expression,datasourceId);
+            const specFn=exported('formulaDatasetSpec');
+            const fieldFn=exported('formulaFieldBuilder');
+            const spec=specFn(R.formulaBuilderContext(specFn),datasourceId);
+            const datasetKey=ownKey('formulaDatasetSpec',spec,value=>Array.isArray(value));
+            return fieldFn({formula:expression,namespace:'t0',name:'calc_validate',
+                [datasetKey]:spec[datasetKey],blend:spec.blend,requestContext:{}});
+        },
         // Member of a service exposing getMeta(datasourceId).
         metadataKey:service=>ownKey('service.metadata',service,
             value=>typeof value?.getMeta==='function'),
@@ -264,11 +297,22 @@ RESOLVER = r"""const R=(()=>{
         // callback arguments and which flag prepends the context object.
         ruleShape:()=>{
             const text=source(exported('propertyRuleCombiner'));
-            const args=capture('rule.arguments',text,/[,=][\w$]+=[\w$]+\.([\w$]+)\.map\(function/);
+            if(text.includes('.subConfig')){
+                const args=capture('rule.arguments',text,
+                    /[,=][\w$]+=[\w$]+\.([\w$]+)\.map\(function/);
+                const list=capture('rule.arguments',text,
+                    new RegExp(`\\.${escape(args)}=\\[\\]\\.concat\\(([^;]*?)\\);`));
+                return {arguments:[...list.matchAll(/subConfig\.([\w$]+)/g)].map(match=>match[1]),
+                    context:capture('rule.context',text,/subConfig\.([\w$]+)&&[\w$]+\.unshift\(/)};
+            }
+            const arr=capture('rule.arguments',text,/=([\w$]+)\.map\(/);
             const list=capture('rule.arguments',text,
-                new RegExp(`\\.${escape(args)}=\\[\\]\\.concat\\(([^;]*?)\\);`));
-            return {arguments:[...list.matchAll(/subConfig\.([\w$]+)/g)].map(match=>match[1]),
-                context:capture('rule.context',text,/subConfig\.([\w$]+)&&[\w$]+\.unshift\(/)};
+                new RegExp(`\\b${escape(arr)}=\\[([^;]*?)\\](?:,|;)`));
+            const ctx=/([\w$]+)\.([\w$]+)&&[\w$]+\.unshift\(/.exec(text)
+                ||fail('rule.context','context flag not found');
+            return {arguments:[...list.matchAll(new RegExp(`\\b${escape(ctx[1])}\\.([\\w$]+)`,'g'))]
+                    .map(match=>match[1]),
+                context:ctx[2]};
         },
         blendTree:model=>model[treeKey(model)],
         serializeBlend:model=>model[serializerMember(model)](),
@@ -294,15 +338,22 @@ CONTRACTS = """() => {
         try{results.push({contract,status:'ok',resolved:resolve()})}
         catch(error){results.push({contract,status:'changed',detail:String(error?.message||error)})}
     };
-    for(const name of Object.keys(R.EXPORTS))
+    for(const name of Object.keys(R.EXPORTS)){
+        if(name==='formulaRequestBuilder'&&R.candidates('formulaRequestBuilder').length===0
+            &&R.candidates('formulaFieldBuilder').length===1
+            &&R.candidates('formulaDatasetSpec').length===1)continue;
+        if((name==='formulaFieldBuilder'||name==='formulaDatasetSpec')
+            &&R.candidates('formulaRequestBuilder').length===1)continue;
         check('export.'+name,true,()=>{R.exported(name);return 'unique'});
+    }
     const service=name=>i.has(name)?i.get(name):null;
     const actions=service('stateActionService');
     check('stateAction.reset',actions,()=>R.member('stateAction.reset',actions));
     check('stateAction.apply',actions,()=>R.member('stateAction.apply',actions));
     const blendSchema=service('blendSchemaService');
     check('service.metadata',blendSchema,()=>R.metadataKey(blendSchema));
-    check('formula.metadata',true,()=>R.formulaMetadataKey(R.exported('formulaRequestBuilder')));
+    check('formula.metadata',true,()=>R.formulaMetadataKey(
+        R.candidates('formulaRequestBuilder')[0]||R.exported('formulaDatasetSpec')));
     check('rule.shape',true,()=>R.ruleShape());
     check('formula.parse',true,()=>{R.formulaParse('1',new (R.formulaTrie())());return 'unique'});
     check('formula.tokens',true,()=>R.formulaTokensKey());

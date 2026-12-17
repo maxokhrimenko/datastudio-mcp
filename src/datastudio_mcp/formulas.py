@@ -331,12 +331,11 @@ class Formulas:
             request = await asyncio.wait_for(
                 page.evaluate(
                     native_script("""({datasourceId,expression}) => {
-                    const builders=R.candidates('formulaRequestBuilder');
-                    if(builders.length!==1)return {error:'FORMULA_BUILDER_CONTRACT_CHANGED'};
                     // The native builder's no-cached-metadata fallback is revision 0.
                     // Blends require an actual blend wrapper and are separate scope.
-                    const dataRequest=builders[0](R.formulaBuilderContext(builders[0]),
-                        expression,datasourceId);
+                    let dataRequest;
+                    try{dataRequest=R.buildFormulaRequest(expression,datasourceId);}
+                    catch{return {error:'FORMULA_BUILDER_CONTRACT_CHANGED'};}
                     return {dataRequest,
                         detectDatatype:true,allowAutoDetectInFormula:false};
                 }"""),
