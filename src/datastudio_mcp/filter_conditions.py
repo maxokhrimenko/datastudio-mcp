@@ -152,13 +152,7 @@ _VALIDATE = """args => {
     const report=i.get('reportContextService').getReport();
     if(!report||report.getId()!==args.reportId)return {error:'OUT_OF_SCOPE'};
     if(Object.values(report.isChanged||{}).some(Boolean))return {error:'EDITOR_DIRTY'};
-    const values=Object.values(window.default_datastudio||{});
-    const catalogs=values.filter(value=>value&&typeof value==='object'&&
-        ['T','F','IN','BT','ANY','RM','IBL'].every(code=>
-            value[code]?.label&&Array.isArray(value[code].dataTypes)));
-    if(catalogs.length!==1)return {error:'FILTER_CONTRACT_CHANGED'};
-    if(args.catalogOnly)return {conditions:Object.entries(catalogs[0]).map(([code,metadata])=>
-        ({code,...JSON.parse(JSON.stringify(metadata))})),
+    if(args.catalogOnly)return {conditions:R.filterConditions(),
         scope:'Native condition catalog; individual UI controls may expose a subset'};
     const validators=R.candidates('filterValidator');
     if(validators.length!==1||!i.has('schemaService'))return {error:'FILTER_CONTRACT_CHANGED'};

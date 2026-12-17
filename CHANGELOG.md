@@ -1,11 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.6.17 - 2026-12-18
 
-- Update native bundle contract matchers in `bundle.py` and `formulas.py` for Google's
-  ES6+ Closure bundle output (`schema.field`, `joinTypeSelector`, `blendOutputSchemaBuilder`,
-  `propertyRuleCombiner` / `rule.shape`, `vizRegistrationLoader`, `vizRegistry`,
-  `defaultTheme`, and the split `formulaDatasetSpec` + `formulaFieldBuilder` request builder).
+Google now ships the Datastudio editor as ES6+ Closure output (class methods, template
+literals, spread calls, minified property names), and several tools stopped working.
+
+- Native contract matchers updated for the new bundle (contributed in #12): `schema.field`,
+  `joinTypeSelector`, `blendOutputSchemaBuilder`, `propertyRuleCombiner` / `rule.shape`,
+  `vizRegistrationLoader`, `vizRegistry`, `defaultTheme`, and the formula request, now
+  built by `formulaDatasetSpec` + `formulaFieldBuilder`.
+- `formula_references` and `datasource_dependencies` work again: the formula parser is
+  found through the calculated-fields panel's component dependencies (the editor is no
+  longer exported), and formula trees are walked by their `children` list.
+- `filter_conditions_list` works again (the catalog's data-type list has a minified key).
+- `blend_join_types` works again: join codes are read from the selector enum's reverse
+  entries. `bundle_contracts` reports it as `blend.joinTypes`, and the filter catalog as
+  `filter.conditions`.
+- `blend_create`, `blend_validate` and other blend writes work again: the blend serializer
+  is found by what it returns, and method aliases with the same body count once.
+- `settings_set` on a scorecard can switch its Primary field to Dimension and set the
+  dimension in one call again: panel-only choices are recognised by the new bundle's
+  empty arrow `writeToConfig`. Before, the dependent input was `PROPERTY_DISABLED`.
+- `formula_validate` reports the real cause when the request builder cannot be resolved
+  (`NATIVE_CONTRACT_FAILED` with the contract name) instead of
+  `FORMULA_BUILDER_CONTRACT_CHANGED`.
+- Matchers for the previous (ES5) bundle are removed; Google serves only the new one.
 
 ## 0.6.16 - 2026-12-04
 

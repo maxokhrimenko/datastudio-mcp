@@ -8,11 +8,11 @@ export const script=(file,name)=>read(file).match(new RegExp(`${name} = r?"""([\
 export const load=(file,name)=>compile(script(file,name));
 
 // Fakes carry the behaviour R resolves by, under arbitrary minified names.
-export const schemaOf=field=>({qb(a){/* this.qe.concepts[a]||this.ea[a] */return field(a)}});
+export const schemaOf=field=>({Va(a){/* var b=Object.prototype.hasOwnProperty; b.call(this.te.concepts,a)?this.te.concepts[a]:void 0 */return field(a)}});
 export const fieldOf=(valid,type=0)=>({isValid:()=>valid,isBoolean(){return this.Xq()===3},Xq:()=>type});
 export function propertyRuleCombiner(a,b){
-  // Mirrors the native combiner's text: arguments = jb ++ ZK, Fd prepends context.
-  var l={};l.Bgb=[].concat(_b((m=l.subConfig.jb)!=null?m:[]),_b((n=l.subConfig.ZK)!=null?n:[]));
-  var A=0,B=z.Bgb.map(function(D){});z.subConfig.Fd&&B.unshift(A[0]);
-  return z.subConfig.callback.apply(z.subConfig,B);
+  // Mirrors the native combiner's text: arguments = Ja ++ tv, uc prepends context.
+  var e=new Map,f=[];for(let k of a){let n,p,q=[...((n=k.Ja)!=null?n:[]),...((p=k.tv)!=null?p:[])];
+    f.push((...u)=>{var v=q.map(w=>u[e.get(w)+1]);k.uc&&v.unshift(u[0]);return k.callback(...v)})}
+  return f;
 }

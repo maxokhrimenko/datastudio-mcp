@@ -325,15 +325,13 @@ _JOIN_TYPES = """({reportId}) => {
     if(constructors.length!==1)return {error:'BLEND_CONTRACT_CHANGED'};
     // Detached selector: constructor creates local UI state only. No save/setter call.
     const selector=new constructors[0](null);
-    const type=selector.JoinType;
+    const type=R.joinTypes(selector);
     const names=['INNER_JOIN','FULL_OUTER_JOIN','LEFT_OUTER_JOIN','RIGHT_OUTER_JOIN','CROSS_JOIN'];
-    if(!type||names.some(name=>!Number.isInteger(type[name])||type[type[name]]!==name))
-        return {error:'BLEND_CONTRACT_CHANGED'};
-    const unionCodes=Object.keys(type).filter(key=>/^[0-9]+$/.test(key)&&type[key]==='UNION');
     const unions=R.unionsEnabled(selector);
-    if(unionCodes.length!==1||typeof unions!=='boolean')return {error:'BLEND_CONTRACT_CHANGED'};
+    if([...names,'UNION'].some(name=>!Number.isInteger(type[name]))||typeof unions!=='boolean')
+        return {error:'BLEND_CONTRACT_CHANGED'};
     return {types:[...names.map(name=>({name,code:type[name],available:true,node_kind:'join'})),
-        {name:'UNION',code:Number(unionCodes[0]),available:unions,node_kind:'union'}],
+        {name:'UNION',code:type.UNION,available:unions,node_kind:'union'}],
         code_space:'native_runtime_merge_type_not_saved_wire_type',
         scope:'Native merge selector enum and current Union feature flag. '
             +'Codes are runtime values, not values to copy into saved join.type. '

@@ -12,7 +12,8 @@ function run(mode='valid',catalogOnly=false){
     assert.equal(value.version,3);
     return mode!=='invalid';
   }
-  const catalog=Object.fromEntries(['T','F','IN','BT','ANY','RM','IBL'].map(code=>[code,{label:code,dataTypes:[3]}]));
+  // Entry keys other than label are minified; the data types are its one array.
+  const catalog=Object.fromEntries(['T','F','IN','BT','ANY','RM','IBL'].map(code=>[code,{label:code,Cd:[3]}]));
   const exports={catalog,validator};
   if(mode==='ambiguous')exports.other=Function(`return (${validator})`)();
   if(mode==='missing-catalog')delete exports.catalog;
@@ -29,12 +30,14 @@ function run(mode='valid',catalogOnly=false){
 
 test('catalog and validation are distinct and native false stays false',()=>{
   assert.equal(run('valid',true).result.conditions.length,7);
+  assert.deepEqual(run('valid',true).result.conditions[0],{code:'T',label:'T',dataTypes:[3]});
+  assert.throws(()=>run('missing-catalog',true),/NATIVE_CONTRACT_CHANGED\[filter\.conditions\]: 0 candidates/);
   assert.equal(run('valid',true).calls,0);
   assert.deepEqual(run().result,{valid:true,status:'valid'});
   assert.deepEqual(run('invalid').result,{valid:false,status:'invalid'});
 });
-test('wrong scope, catalog drift, ambiguous validator and stale schema fail before validation',()=>{
-  for(const [mode,error] of [['wrong-report','OUT_OF_SCOPE'],['missing-catalog','FILTER_CONTRACT_CHANGED'],
+test('wrong scope, ambiguous validator and stale schema fail before validation',()=>{
+  for(const [mode,error] of [['wrong-report','OUT_OF_SCOPE'],
     ['ambiguous','FILTER_CONTRACT_CHANGED'],['dummy','SCHEMA_NOT_READY'],['stale','SCHEMA_STALE']]){
     const actual=run(mode);
     assert.equal(actual.result.error,error);

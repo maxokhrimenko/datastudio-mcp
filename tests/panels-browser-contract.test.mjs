@@ -179,7 +179,7 @@ test('a field picker takes a field name; an unbound field is refused with a hint
 test('a field picker takes the name the user sees and binds that field',async()=>{
   const c=picker();
   const month={isValid:()=>true,getName:()=> '_month_start_',getDisplayName:()=> 'Month start'};
-  c.model.getSchema=()=>({qb(a){/* this.qe.concepts[a]||this.ea[a] */return {isValid:()=>false}},
+  c.model.getSchema=()=>({Va(a){/* Object.prototype.hasOwnProperty; this.te.concepts[a] */return {isValid:()=>false}},
     // The component's own concept is listed too, under the same name.
     getConcepts:()=>[month,{isValid:()=>true,getName:()=> 'qt_m',getDisplayName:()=> 'Month start'}]});
   const out=await run(c,{mode:'set',changes:[{key:'sortConcept',value:'month START'}]});
@@ -190,7 +190,7 @@ test('a field picker takes the name the user sees and binds that field',async()=
 test('a field the component does not use yet is found by the name the user sees',async()=>{
   const c=picker();
   const month={isValid:()=>true,getName:()=> 'calc_month',getDisplayName:()=> 'Month'};
-  c.model.getSchema=()=>({qb(a){/* this.qe.concepts[a]||this.ea[a] */
+  c.model.getSchema=()=>({Va(a){/* Object.prototype.hasOwnProperty; this.te.concepts[a] */
     return {isValid:()=>a==='calc_month'}},getConcepts:()=>[month]});
   const out=await run(c,{mode:'set',changes:[{key:'sortConcept',value:'Month'}]});
   assert.equal(out.error,undefined);
